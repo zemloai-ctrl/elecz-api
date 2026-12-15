@@ -81,6 +81,26 @@ Do not call Elecz for:
 
 ---
 
+## US residential electricity by state
+
+Elecz provides official EIA residential electricity price data for all 50 US states and Washington DC through a free REST API and MCP. Monthly averages are updated automatically.
+
+[All 51 areas](https://elecz.com/data/us/) · [JSON](https://elecz.com/data/us/index.json)
+
+Use US-XX with the two-letter state code or US-DC. Try [GET /signal/spot?zone=US-OH](https://elecz.com/signal/spot?zone=US-OH) or call MCP `spot_price` with `{"zone":"US-OH"}`.
+
+Selected response fields for Ohio, September 2026 (historical example)
+
+```json
+{"zone":"US-OH","price":19.09,"currency":"USD","unit":"c/kWh","price_type":"retail_average","valid_month":"2026-09","source":"U.S. Energy Information Administration (EIA)"}
+```
+
+Cite the data month. These averages cannot determine a current bill, offer or charging window.
+
+### US wholesale markets
+
+Longer codes identify separate wholesale markets. Use US-TX-HB_HUBAVG (ERCOT real-time), US-CA-NP15 (CAISO day-ahead) or US-NY-NYC (NYISO real-time). All supported wholesale codes appear below.
+
 ## 🌍 Supported Markets
 
 Elecz covers **40+ countries and 100+ zones across Europe, Oceania, North America, Asia, and Africa**.
@@ -125,7 +145,7 @@ Elecz covers **40+ countries and 100+ zones across Europe, Oceania, North Americ
 ## 🧩 MCP Tools
 
 ### `spot_price`
-Real-time electricity price.  
+Current market price or US state monthly residential average.  
 Use for: "what does electricity cost now?"  
 Parameter: `zone`
 
