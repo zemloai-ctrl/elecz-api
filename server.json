@@ -1,13 +1,13 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.zemloai-ctrl/elecz",
-  "title": "Elecz Electricity Price Signal API",
-  "description": "Real-time electricity prices for AI agents. 40+ countries, 100+ zones. No auth required.",
+  "title": "Elecz — Electricity Prices & Contract Comparison",
+  "description": "Live electricity prices in 40+ countries, cheapest hours, contract comparison (FI, SE, AU and more).",
   "repository": {
     "url": "https://github.com/zemloai-ctrl/elecz-api",
     "source": "github"
   },
-  "version": "1.9.7",
+  "version": "1.9.8",
   "remotes": [
     {
       "type": "streamable-http",
