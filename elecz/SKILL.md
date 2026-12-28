@@ -71,7 +71,7 @@ Response includes current-hour context signals:
 ---
 
 ### best_energy_contract
-Contract comparison and savings estimate. **8 markets:** FI, SE, NO, DK, DE, GB, AU, NZ.
+Contract comparison and savings estimate. **Markets:** FI, SE, IT, NO, DK, DE, GB, AU, NZ.
 Also available via REST: `GET /signal/contract?zone=GB&consumption=2700`
 For ZA and PH: returns regulated tariff data — no contract switching available.
 For all other zones: returns current spot price with a note.
