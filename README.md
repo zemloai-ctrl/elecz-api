@@ -112,7 +112,7 @@ Elecz covers **40+ countries and 100+ zones across Europe, Oceania, North Americ
 | AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-TAS | ✅ | ❌ | ✅ |
 | NZ-NI, NZ-SI | ✅ | ❌ | ✅ |
 | NL, BE, AT, FR, PL, CZ, HU, RO, ES, PT, HR, BG, SI, SK, GR, EE, LV, LT, CH, RS, BA, ME, MK, IE | ✅ | ✅ | ❌ |
-| IT (default: IT-North), IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR, IT-SIC | ✅ | ✅ | ❌ |
+| IT (default: IT-North), IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR, IT-SIC | ✅ | ✅ | ✅ |
 | US-CA-NP15, US-CA-SP15, US-CA-ZP26 (California/CAISO) | ✅ | ✅ | ❌ |
 | US-TX-HB_NORTH, US-TX-HB_HOUSTON, US-TX-HB_SOUTH, US-TX-HB_WEST, US-TX-HB_HUBAVG, US-TX-LZ_NORTH, US-TX-LZ_HOUSTON, US-TX-LZ_SOUTH, US-TX-LZ_WEST (Texas/ERCOT) | ✅ | ✅ | ❌ |
 | US-NY-WEST, US-NY-GENESE, US-NY-CENTRL, US-NY-NORTH, US-NY-MHK_VL, US-NY-CAPITL, US-NY-HUD_VL, US-NY-MILLWD, US-NY-DUNWOD, US-NY-NYC, US-NY-LONGIL (New York/NYISO) | ✅ | ✅ | ❌ |
@@ -127,12 +127,12 @@ Elecz covers **40+ countries and 100+ zones across Europe, Oceania, North Americ
 - AU and NZ: no public day-ahead data — `cheapest_hours` returns `available: false`
 - KR / KR-JEJU: ex-post SMP from KPX EPSIS (~1h lag). No day-ahead data — `cheapest_hours` returns `available: false`. Regulated retail market (KEPCO) — no contract comparison
 - JP: JEPX day-ahead prices in JPY/kWh. 9 zones. Data via japanesepower.org, published ~10:30 JST. `cheapest_hours` available
-- IT: defaults to IT-North (10Y1001A1001A73I). 6 sub-zones supported: IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR, IT-SIC. No contract comparison yet
+- IT: defaults to IT-North (10Y1001A1001A73I). 6 sub-zones supported: IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR, IT-SIC. Household contract comparison is available: `best_energy_contract` or `GET /signal/contract?zone=IT` returns separate lists of fixed- and variable-price (PUN) offers with estimated first-year cost, electricity sales only (grid charges, system charges and taxes excluded). Source: ARERA Portale Offerte, updated daily. Defaults: 2700 kWh, resident, 3 kW; optional `region`, `residency`, `power_kw`, `offer_type`, `offset`, `limit`. Web page: [comparison](https://elecz.com/it/confronto/)
 - IE: SEM (Single Electricity Market, Ireland). ENTSO-E zone. Spot price and cheapest hours available
 - ZA: Eskom Homepower regulated tariff in ZAR c/kWh (VAT excl). NERSA-approved, updated annually 1 April. No spot market. `cheapest_hours` returns `available: false`
 - PH-LUZ: Meralco regulated tariff in PHP c/kWh (VAT incl), updated monthly (~13th). PH-VIS / PH-MIN are approximate representative rates. No spot market. `cheapest_hours` returns `available: false`
 - MX: CENACE MDA (day-ahead) wholesale prices in MXN/kWh. 14 zones on the SIN grid. `cheapest_hours` available. No contract comparison — retail rates via CFE include distribution and subsidies
-- Contract comparison for NL, BE, AT, FR, IT etc. is not yet available — `best_energy_contract` returns current spot price with a note
+- Contract comparison for NL, BE, AT, FR etc. is not yet available — `best_energy_contract` returns current spot price with a note
 - US and CA-ON: wholesale prices only — retail rates include transmission, distribution, and taxes on top
 - CAISO (California): day-ahead market (DAM), updated daily after 22:00 UTC
 - ERCOT (Texas): real-time 15-min data. HB_WEST is the wind zone — can go negative

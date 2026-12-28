@@ -79,7 +79,7 @@ Use for: EV charging, dishwasher, washing machine, boiler, batch jobs, any sched
 | `cheap_hours_remaining_today` | Cheap hours still ahead in the window |
 
 ### best_energy_contract
-Contract comparison and savings estimate. **8 markets:** FI, SE, NO, DK, DE, GB, AU, NZ.
+Contract comparison and savings estimate. **Markets:** FI, SE, IT, NO, DK, DE, GB, AU, NZ.
 Also available via REST: `GET /signal/contract?zone=GB&consumption=2700`
 Inputs: `zone`, `consumption?` (annual kWh), `heating?` (district/electric)
 Outputs: `provider`, `contract_type`, `annual_cost_estimate`, `savings`, `action_link`
@@ -90,7 +90,7 @@ For all other zones without contract data: returns current spot price with a not
 Defaults: NZ 8000 kWh · AU 4500 · GB 2700 · DE 3500 · US-CA 6500 · US-TX/US-NY 12000/7000 · CA-ON 9000 · KR 3500 · JP 4300 · ZA 3500 · PH 2400 · MX 2200 · others 2000–3500 kWh/year
 
 ## Market notes
-**Italy (IT):** Defaults to IT-North (10Y1001A1001A73I). 6 sub-zones supported: IT-NO (North), IT-CNO (Centre-North), IT-CSO (Centre-South), IT-SO (South), IT-SAR (Sardinia), IT-SIC (Sicily). Spot price and cheapest hours available for all sub-zones. No contract comparison yet.
+**Italy (IT):** Defaults to IT-North (10Y1001A1001A73I). 6 sub-zones supported: IT-NO (North), IT-CNO (Centre-North), IT-CSO (Centre-South), IT-SO (South), IT-SAR (Sardinia), IT-SIC (Sicily). Spot price and cheapest hours available for all sub-zones. Household contract comparison is available: `best_energy_contract` or `GET /signal/contract?zone=IT` returns separate lists of fixed- and variable-price (PUN) offers with estimated first-year cost, electricity sales only (grid charges, system charges and taxes excluded). Source: ARERA Portale Offerte, updated daily. Defaults: 2700 kWh, resident, 3 kW; optional `region`, `residency`, `power_kw`, `offer_type`, `offset`, `limit`.
 **Germany (DE):** Arbeitspreis brutto ct/kWh incl. MwSt 19%. Netzentgelt (~10–15 ct/kWh) not included — set by local grid operator, same regardless of provider.
 **Ireland (IE):** SEM (Single Electricity Market). ENTSO-E zone. Spot price and cheapest hours available.
 **United Kingdom (GB):** Octopus Agile 30-min pricing. Sub-zones GB-A..GB-P available.
