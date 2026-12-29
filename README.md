@@ -107,10 +107,11 @@ Elecz covers **40+ countries and 100+ zones across Europe, Oceania, North Americ
 
 | Zone | Spot price | Cheapest hours | Contract comparison |
 |---|---|---|---|
-| FI, SE (SE1–SE4), NO (NO1–NO5), DK (DK1–DK2), DE | ✅ | ✅ | ✅ |
-| GB (GB-A…GB-P) | ✅ | ✅ | ✅ |
+| FI, SE1–SE4 | ✅ | ✅ | ✅ |
+| NO (NO1–NO5), DK (DK1–DK2), DE | ✅ | ✅ | ❌ |
+| GB (GB-A…GB-P) | ✅ | ✅ | ❌ |
 | AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-TAS | ✅ | ❌ | ✅ |
-| NZ-NI, NZ-SI | ✅ | ❌ | ✅ |
+| NZ-NI, NZ-SI | ✅ | ❌ | ❌ |
 | NL, BE, AT, FR, PL, CZ, HU, RO, ES, PT, HR, BG, SI, SK, GR, EE, LV, LT, CH, RS, BA, ME, MK, IE | ✅ | ✅ | ❌ |
 | IT (default: IT-North), IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR, IT-SIC | ✅ | ✅ | ✅ |
 | US-CA-NP15, US-CA-SP15, US-CA-ZP26 (California/CAISO) | ✅ | ✅ | ❌ |
@@ -124,6 +125,7 @@ Elecz covers **40+ countries and 100+ zones across Europe, Oceania, North Americ
 | MX-AGS, MX-MTY, MX-GDL, MX-PUE, MX-VER, MX-CHH, MX-HMO, MX-MID, MX-CUL, MX-LEO, MX-QRO, MX-MLM, MX-OAX, MX-CUN (Mexico/CENACE) | ✅ | ✅ | ❌ |
 
 **Notes:**
+- Australian contract comparison additionally accepts AU and AU-ACT; a four-digit postcode is required. This does not extend the spot-price zone list.
 - AU and NZ: no public day-ahead data — `cheapest_hours` returns `available: false`
 - KR / KR-JEJU: ex-post SMP from KPX EPSIS (~1h lag). No day-ahead data — `cheapest_hours` returns `available: false`. Regulated retail market (KEPCO) — no contract comparison
 - JP: JEPX day-ahead prices in JPY/kWh. 9 zones. Data via japanesepower.org, published ~10:30 JST. `cheapest_hours` available
@@ -213,9 +215,11 @@ Both can be true or false independently.
 ```
 
 ### `best_energy_contract`
+Contract comparison is available for FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required). For Australia, provide a four-digit postcode as a string and annual consumption in kWh. If the response is needs_distributor, ask the user to select a returned distributor and pass it with the original postcode and consumption.
+
 Returns the best available spot contract, the best available fixed contract, and an overall recommendation — each as a separate categorized option.  
 Use for: finding the best contract options, switching provider, reducing electricity costs.  
-Parameters: `zone`, `consumption` (annual kWh), `heating` (district/electric)
+Parameters: `zone`, `consumption` (annual kWh), `heating` (district/electric), `postcode` (Australia), `distributor` (Australia, optional)
 
 Note: this tool does not make a binary spot-vs-fixed decision. It returns decision-ready categorized options. The agent or user decides.
 

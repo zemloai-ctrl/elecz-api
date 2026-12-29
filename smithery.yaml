@@ -1,6 +1,6 @@
 name: elecz
 displayName: "Elecz — Real-Time Electricity Price Signal"
-description: "Real-time electricity spot prices, cheapest hours, and contract comparison for AI agents. 40+ countries across Europe, Oceania, North America, Asia, and Africa. No authentication."
+description: "Electricity spot prices and cheapest hours for AI agents in supported markets in 40+ countries. Household contract comparison: Finland, Sweden, Italy and Australia. No authentication."
 version: "1.9.6"
 license: MIT
 homepage: https://elecz.com
@@ -106,18 +106,26 @@ tools:
           description: "False if day-ahead data is incomplete or partially missing."
 
   - name: best_energy_contract
-    description: "Find and compare electricity contracts. Returns best spot contract, best fixed contract, and seasonal recommendation with expected annual savings and direct switch link. Contract comparison available for FI, SE, NO, DK, DE, GB, AU, NZ. Italy (IT): full current household ARERA MLIBERO and PLACET catalogue when coverage_complete is true; annual estimates when calculable. See offer_catalog.lists, not best_spot or best_fixed. Also available via REST: GET /signal/contract?zone=GB&consumption=2700"
+    description: "Find and compare electricity contracts. Returns best spot contract, best fixed contract, and seasonal recommendation with expected annual savings and direct switch link. Contract comparison available for FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required). For Australia, provide a four-digit postcode as a string and annual consumption in kWh. If the response is needs_distributor, ask the user to select a returned distributor and pass it with the original postcode and consumption. Italy (IT): full current household ARERA MLIBERO and PLACET catalogue when coverage_complete is true; annual estimates when calculable. See offer_catalog.lists, not best_spot or best_fixed. Also available via REST: GET /signal/contract?zone=IT&consumption=2700"
     parameters:
       - name: zone
-        description: "Electricity market zone for contract comparison. Supported zones: FI, SE, SE1-SE4, NO, NO1-NO5, DK, DK1-DK2, DE, GB, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-TAS, NZ-NI, NZ-SI, IT, IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR, IT-SIC."
+        description: "Electricity market zone for contract comparison. Supported contract zones: FI, SE1-SE4, AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS, IT, IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR, IT-SIC. Other zones return no comparison."
         type: string
         required: true
       - name: consumption
-        description: "Annual electricity consumption in kWh. Used to calculate expected savings. If unknown, zone defaults are used: Nordic 2000, DE 3500, GB 2700, AU 4500, NZ 8000 kWh."
+        description: "Annual electricity consumption in kWh. Used to calculate expected savings. If unknown, defaults are used where applicable: FI 2000, IT 2700, AU 4500 kWh; Sweden uses the closest available example profile."
         type: integer
         required: false
       - name: heating
         description: "Heating type affects consumption profile. Options: district (default), electric (for heat pumps or electric floor heating)."
+        type: string
+        required: false
+      - name: postcode
+        description: "Australia: required four-digit postcode, preserve leading zeros."
+        type: string
+        required: false
+      - name: distributor
+        description: "Australia: optional distributor; required when the response asks the user to choose one."
         type: string
         required: false
       - name: region
@@ -237,20 +245,20 @@ examples:
     input:
       zone: "DE"
       hours: 3
-  - prompt: "What is the best electricity contract in the UK?"
+  - prompt: "What is the best electricity contract in Finland?"
     tool: best_energy_contract
     input:
-      zone: "GB"
-      consumption: 2700
+      zone: "FI"
+      consumption: 2000
   - prompt: "What does electricity cost right now in Sydney?"
     tool: spot_price
     input:
       zone: "AU-NSW"
-  - prompt: "Should I switch to a spot contract in Germany?"
+  - prompt: "Compare electricity contracts in Sweden, SE3, at 6000 kWh/year."
     tool: best_energy_contract
     input:
-      zone: "DE"
-      consumption: 3500
+      zone: "SE3"
+      consumption: 6000
   - prompt: "What is the electricity price in Tokyo right now?"
     tool: spot_price
     input:

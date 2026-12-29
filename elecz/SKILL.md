@@ -71,14 +71,14 @@ Response includes current-hour context signals:
 ---
 
 ### best_energy_contract
-Contract comparison and savings estimate. **Markets:** FI, SE, IT, NO, DK, DE, GB, AU, NZ.
+Contract comparison and annual cost estimates where calculable. **Markets:** FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required). For Australia, provide a four-digit postcode as a string and annual consumption in kWh. If the response is needs_distributor, ask the user to select a returned distributor and pass it with the original postcode and consumption.
 
 Italy: The national catalogue covers all current household electricity offers published in ARERA Portale Offerte (MLIBERO and PLACET) when `offer_catalog.coverage_complete` is true. Annual estimates are separate (`priced` vs `total` per list); unpriced and eligibility-uncertain offers remain discoverable. Use `offer_catalog.lists.fixed`, `.variable` and `.other` when present; `source_kind` identifies PLACET. The estimate covers the first 12 months of electricity sales only, excluding network charges, system charges and taxes, with a historical 12-month average PUN reference for indexed offers. No overall recommendation is returned. Defaults: 2700 kWh, `residency=residente`, `power_kw=3`. Optional `region` (ISTAT 01–20), `residency` (`residente`/`non_residente`), `power_kw` (>0), `offer_type` (`fixed`/`variable`/`other`), `offset` (0–100000) and `limit` (1–30, default 3 per list); follow `next_offset`. REST returns full details; MCP accepts `details=true` for full source terms.
-Also available via REST: `GET /signal/contract?zone=GB&consumption=2700`
+Also available via REST: `GET /signal/contract?zone=IT&consumption=2700`
 For ZA and PH: returns regulated tariff data — no contract switching available.
 For all other zones: returns current spot price with a note.
-Parameters: `zone`, `consumption` (annual kWh), `heating` (district/electric)
-Defaults: NZ 8000 kWh · AU 4500 · GB 2700 · DE 3500 · US-CA 6500 · US-TX/NY 12000/7000 · CA-ON 9000 · KR 3500 · JP 4300 · ZA 3500 · PH 2400 · MX 2200 · others 2000–3500 kWh/year
+Parameters: `zone`, `consumption` (annual kWh), `heating` (district/electric), `postcode` (Australia), `distributor` (Australia, optional)
+Defaults where applicable: FI 2000 kWh · IT 2700 kWh · AU 4500 kWh/year. Sweden uses the closest available example profile (2000, 6000 or 20000 kWh/year).
 
 ---
 

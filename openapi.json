@@ -3,7 +3,7 @@
   "info": {
     "title": "Elecz Electricity Price Signal API",
     "version": "1.9.7",
-    "description": "Real-time electricity spot prices, cheapest hours, and contract comparison for 40+ countries across Europe, Oceania, North America, Asia, and Africa. No authentication required.",
+    "description": "Real-time electricity spot prices and cheapest hours in supported markets across 40+ countries in Europe, Oceania, North America, Asia, and Africa. Household contract comparison is limited to FI, SE1-SE4, IT and AU. No authentication required.",
     "contact": {
       "name": "Zemlo AI / Elecz",
       "url": "https://elecz.com"
@@ -572,7 +572,7 @@
     "/signal/contract": {
       "get": {
         "summary": "Contract Comparison and Switching Recommendation (CONTRACT)",
-        "description": "Returns contract recommendations, switching advice, and estimated annual savings.\n\nUse this when the question involves:\n- Which electricity contract is best\n- Should I switch provider\n- How much can I save\n- Spot vs fixed contract comparison\n\nThis endpoint includes current spot price — no need to call /signal/spot separately.\n\nContract comparison available: FI, SE, IT (all zones), NO, DK, DE, GB, AU-*, NZ-*. This does NOT include GB's regional sub-zones (GB-A..GB-P) — those return spot price only, with contract_comparison: not_available.\nFor ZA and PH: returns regulated tariff data (price_type: regulated) — no contract switching available.\nFor MX, KR, JP, and other zones: returns spot price with a note that contract comparison is not available.\n\nConsumption defaults by market: Nordic 2000, IT 2700, DE 3500, GB 2700, AU 4500, NZ 8000 kWh/year.\nSet heating=electric for heat pumps or floor heating.\n\nItaly: national catalogue of all current household electricity offers from ARERA Portale Offerte (MLIBERO and PLACET) when offer_catalog.coverage_complete is true, before regional filtering. Coverage is not the percentage with annual cost estimates. Read offer_catalog.lists.fixed, variable and other (when present); PLACET is identified by source_kind within the price-type lists. Each list has total, priced, offers, unpriced_examples and next_offset. Offers without estimates and offers with eligibility restrictions remain discoverable. Defaults: 2700 kWh, residente, 3 kW; PUN-indexed estimates use the historical 12-month average PUN, not a forecast. Costs cover electricity sales only, excluding grid, system charges and taxes. No overall recommendation or estimated savings is returned for the Italy catalogue. REST always returns detailed rows; details is MCP-only.\n\nKey fields (legacy responses; Italy catalogue uses offer_catalog instead):\n- switch_recommended (bool)\n- best_spot / best_fixed — top contracts by type\n- recommended.contract — overall recommendation with reason\n- action.expected_savings_local_year — annual savings in local currency\n- action.action_link — direct affiliate link for switching\n\nTool priority:\n- Current price only → /signal/spot\n- Timing / scheduling → /signal/cheapest-hours\n- Contract or switching advice → /signal/contract (this tool)",
+        "description": "Returns contract recommendations, switching advice, and estimated annual savings.\n\nUse this when the question involves:\n- Which electricity contract is best\n- Should I switch provider\n- How much can I save\n- Spot vs fixed contract comparison\n\nThis endpoint includes current spot price where available. Comparison outputs depend on the market; Italy and Sweden do not return an overall recommendation.\n\nContract comparison available: FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required). Italian sub-zones IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR and IT-SIC also use the national catalogue; region is an optional filter. SE alone requires choosing SE1-SE4. Other zones return spot price where available with contract_comparison: not_available.\nFor Australia, provide a four-digit postcode as a string and annual consumption in kWh. If the response is needs_distributor, ask the user to select a returned distributor and pass it with the original postcode and consumption.\nFor ZA and PH: returns regulated tariff data (price_type: regulated) — no contract switching available.\nFor MX, KR, JP, and other zones: returns spot price with a note that contract comparison is not available.\n\nConsumption defaults where applicable: FI 2000, IT 2700, AU 4500 kWh/year; Sweden uses the closest available example profile (2000, 6000 or 20000 kWh/year). Ask Australian users for actual consumption when possible.\nSet heating=electric for heat pumps or floor heating.\n\nItaly: national catalogue of all current household electricity offers from ARERA Portale Offerte (MLIBERO and PLACET) when offer_catalog.coverage_complete is true, before regional filtering. Coverage is not the percentage with annual cost estimates. Read offer_catalog.lists.fixed, variable and other (when present); PLACET is identified by source_kind within the price-type lists. Each list has total, priced, offers, unpriced_examples and next_offset. Offers without estimates and offers with eligibility restrictions remain discoverable. Defaults: 2700 kWh, residente, 3 kW; PUN-indexed estimates use the historical 12-month average PUN, not a forecast. Costs cover electricity sales only, excluding grid, system charges and taxes. No overall recommendation or estimated savings is returned for the Italy catalogue. REST always returns detailed rows; details is MCP-only.\n\nKey fields (legacy responses; Italy catalogue uses offer_catalog instead):\n- switch_recommended (bool)\n- best_spot / best_fixed — top contracts by type\n- recommended.contract — overall recommendation with reason\n- action.expected_savings_local_year — annual savings in local currency\n- action.action_link — direct affiliate link for switching\n\nTool priority:\n- Current price only → /signal/spot\n- Timing / scheduling → /signal/cheapest-hours\n- Contract or switching advice → /signal/contract (this tool)",
         "operationId": "getContractComparison",
         "parameters": [
           {
@@ -644,6 +644,8 @@
                 "GB-M",
                 "GB-N",
                 "GB-P",
+                "AU",
+                "AU-ACT",
                 "AU-NSW",
                 "AU-VIC",
                 "AU-QLD",
@@ -706,7 +708,7 @@
                 "MX-CUN"
               ]
             },
-            "description": "Market zone. Contract comparison available for: FI, SE, IT (all zones), NO, DK, DE, GB, AU-*, NZ-*. All other zones — including GB's regional sub-zones (GB-A..GB-P) — return spot price with contract_comparison: not_available."
+            "description": "Market zone. Contract comparison available: FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required). Italian sub-zones IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR and IT-SIC also use the national catalogue; region is an optional filter. SE alone requires choosing SE1-SE4. Other zones return spot price where available with contract_comparison: not_available."
           },
           {
             "name": "consumption",
@@ -715,7 +717,7 @@
             "schema": {
               "type": "integer"
             },
-            "description": "Annual kWh consumption. Defaults: NZ 8000, AU 4500, GB 2700, DE 3500, Nordic 2000. Italy defaults to 2700 kWh/year."
+            "description": "Annual kWh consumption. Defaults where applicable: FI 2000, IT 2700, AU 4500; Sweden uses the closest available example profile (2000, 6000 or 20000 kWh/year)."
           },
           {
             "name": "heating",
@@ -730,6 +732,24 @@
               "default": "district"
             },
             "description": "Heating type. Use electric if user heats with electricity — affects contract type recommendation."
+          },
+          {
+            "name": "postcode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Required for Australian contract comparison: four digits, passed as a string to preserve leading zeroes. If missing or invalid, Australia returns contract_comparison: not_available with reason: postcode_required. Other markets do not require an Australian postcode."
+          },
+          {
+            "name": "distributor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Australia: optional distribution network. If contract_comparison is needs_distributor, ask the user to select one of the returned distributors; send that value with the same postcode and consumption. Never guess the network."
           },
           {
             "name": "residency",
@@ -837,12 +857,14 @@
                           "type": "object",
                           "properties": {
                             "value": {
-                              "type": "number"
+                              "type": "number",
+                              "nullable": true
                             },
                             "unit": {
                               "type": "string"
                             }
-                          }
+                          },
+                          "nullable": true
                         },
                         "best_spot": {
                           "type": "object",
@@ -867,7 +889,8 @@
                           }
                         },
                         "switch_recommended": {
-                          "type": "boolean"
+                          "type": "boolean",
+                          "nullable": true
                         },
                         "decision_hint": {
                           "type": "string"
@@ -893,7 +916,8 @@
                               "nullable": true
                             },
                             "savings_currency": {
-                              "type": "string"
+                              "type": "string",
+                              "nullable": true
                             },
                             "status": {
                               "type": "string"
@@ -903,9 +927,13 @@
                         "contract_comparison": {
                           "type": "string",
                           "enum": [
-                            "not_available"
+                            "available",
+                            "not_available",
+                            "insufficient_data",
+                            "needs_distributor",
+                            "invalid_distributor"
                           ],
-                          "description": "Present when contract comparison is not available for the zone."
+                          "description": "Availability or follow-up state of the contract comparison (Italy catalogue has its own schema)."
                         },
                         "price_type": {
                           "type": "string",
@@ -929,52 +957,14 @@
                 },
                 "examples": {
                   "contract_available": {
-                    "summary": "Contract comparison (GB)",
+                    "summary": "Contract comparison available (FI; example response excerpt)",
                     "value": {
-                      "signal": "elecz_contract",
-                      "zone": "GB",
-                      "currency": "GBP",
-                      "unit": "p/kWh",
-                      "spot_price": {
-                        "value": 18.43,
-                        "unit": "p/kWh"
-                      },
-                      "best_spot": {
-                        "provider": "octopus_agile",
-                        "type": "dynamic",
-                        "unit_rate_p_kwh": 18.43,
-                        "standing_charge_p_day": 53,
-                        "annual_cost_estimate": 691,
-                        "trust_score": 100,
-                        "provider_url": "https://octopus.energy/smart/agile/"
-                      },
-                      "best_fixed": {
-                        "provider": "british_gas",
-                        "type": "variable",
-                        "unit_rate_p_kwh": 24.5,
-                        "standing_charge_p_day": 61,
-                        "annual_cost_estimate": 889,
-                        "trust_score": 85,
-                        "provider_url": "https://www.britishgas.co.uk/energy/gas-and-electricity.html"
-                      },
-                      "recommended": {
-                        "contract": {
-                          "provider": "octopus_agile",
-                          "type": "dynamic"
-                        },
-                        "reason": "Dynamic/spot historically cheaper outside winter."
-                      },
+                      "zone": "FI",
+                      "currency": "EUR",
+                      "contract_comparison": "available",
                       "switch_recommended": true,
                       "decision_hint": "spot_recommended",
-                      "action": {
-                        "type": "switch_contract",
-                        "available": true,
-                        "action_link": "https://elecz.com/go/octopus_agile",
-                        "expected_savings_local_year": 198,
-                        "savings_currency": "GBP",
-                        "status": "switch_now"
-                      },
-                      "disclaimer": "Agile prices shown inc VAT (5%). Annual cost estimate includes standing charge.",
+                      "reason": "Lowest estimated annual cost among compared offers.",
                       "powered_by": "Elecz.com"
                     }
                   },
@@ -1008,6 +998,16 @@
                       "note": "CENACE MDA wholesale price. Retail rates via CFE include distribution and subsidies.",
                       "powered_by": "Elecz.com"
                     }
+                  },
+                  "au_postcode_required": {
+                    "summary": "Australian request without a valid postcode",
+                    "value": {
+                      "zone": "AU",
+                      "currency": "AUD",
+                      "contract_comparison": "not_available",
+                      "recommended": null,
+                      "reason": "postcode_required"
+                    }
                   }
                 }
               }
@@ -1037,7 +1037,7 @@
     "/signal": {
       "get": {
         "summary": "Full Energy Signal (DEPRECATED for contract use — use /signal/contract)",
-        "description": "Returns the full energy signal including spot price, contract recommendations, and switching advice.\n\nFor contract advice, prefer /signal/contract — it has a cleaner response schema.\nThis endpoint remains available for backwards compatibility.\n\nConsumption defaults by market: Nordic 2000, DE 3500, GB 2700, AU 4500, NZ 8000 kWh/year.\n\nTool priority:\n- Current price only → /signal/spot\n- Timing / scheduling → /signal/cheapest-hours\n- Contract or switching advice → /signal/contract",
+        "description": "Returns the full energy signal including spot price, contract recommendations, and switching advice.\n\nFor contract advice, prefer /signal/contract — it has a cleaner response schema.\nThis endpoint remains available for backwards compatibility.\n\nFor current contract-market coverage and market-specific parameters, use /signal/contract (FI, SE1-SE4, IT and AU).\n\nTool priority:\n- Current price only → /signal/spot\n- Timing / scheduling → /signal/cheapest-hours\n- Contract or switching advice → /signal/contract",
         "operationId": "getFullSignal",
         "parameters": [
           {

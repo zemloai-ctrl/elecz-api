@@ -339,6 +339,8 @@ If data is older than this threshold, warn the user before presenting results.
 
 ## 8. Output Interpretation Priority
 
+Contract comparison is limited to FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required). For Australia, provide a four-digit postcode as a string and annual consumption in kWh. If the response is needs_distributor, ask the user to select a returned distributor and pass it with the original postcode and consumption. Do not recommend retail contracts in other zones; use the current spot price where available.
+
 **`best_energy_contract` / `/signal/contract` — prioritize:**
 1. `recommended.contract` — the recommended contract object
 2. `recommended.reason` — why it is recommended
