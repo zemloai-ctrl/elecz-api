@@ -39,7 +39,7 @@ EV charging optimization, Home automation, Appliance scheduling, Electricity con
 - Regulated tariff data for South Africa and Philippines — price_type: regulated
 - Cheapest hours next 24h — sorted chronologically with best consecutive window
 - Current-hour signals: is now cheap, hours until next cheap slot, when cheap block ends
-- Contract comparison for FI, SE, NO, DK, DE, GB, AU, NZ with annual cost estimates
+- Contract comparison for FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required) with annual cost estimates where calculable; Italy: all current ARERA household MLIBERO and PLACET offers when catalogue coverage is complete, with annual estimates when calculable
 - REST endpoint /signal/contract for contract comparison without MCP
 - Savings in local currency with direct provider switch links
 - Energy state signal: cheap / normal / expensive with confidence score
@@ -65,7 +65,7 @@ EV charging optimization, Home automation, Appliance scheduling, Electricity con
 - Tool: spot_price — current electricity price for any supported zone
 - Tool: cheapest_hours — cheapest hours next 24h for scheduling decisions
 - Tool: best_energy_contract — contract comparison and savings estimate
-- REST: GET /signal/contract?zone=GB&consumption=2700 — contract comparison without MCP
+- REST: GET /signal/contract?zone=IT&consumption=2700 — contract comparison without MCP
 
 ## Tags
 electricity, energy, spot-price, nordic, europe, north-america, asia, africa, germany, uk, australia, new-zealand, california, texas, new-york, ontario, south-korea, japan, mexico, south-africa, philippines, home-automation, ev-charging, energy-optimization, price-signal, mcp, automation, smart-home

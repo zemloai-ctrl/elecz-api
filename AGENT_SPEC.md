@@ -319,10 +319,13 @@ If data is older than this threshold, warn the user before presenting results.
 - **AU** — 5-min AEMO dispatch pricing. No public day-ahead data → `cheapest_hours` returns `available: false`.
 - **NZ** — 30-min NZEM pricing. No public day-ahead data → `cheapest_hours` returns `available: false`.
 - **DE** — Wholesale spot price only. Grid fees and taxes not included.
-- **IT** — Defaults to IT-North (10Y1001A1001A73I). 6 sub-zones supported: IT-NO (North), IT-CNO (Centre-North), IT-CSO (Centre-South), IT-SO (South), IT-SAR (Sardinia), IT-SIC (Sicily). All sub-zones return spot price and cheapest hours. Household contract comparison is available: `best_energy_contract` or `GET /signal/contract?zone=IT` returns separate lists of fixed- and variable-price (PUN) offers with estimated first-year cost, electricity sales only (grid charges, system charges and taxes excluded). Source: ARERA Portale Offerte, updated daily. Defaults: 2700 kWh, resident, 3 kW; optional `region`, `residency`, `power_kw`, `offer_type`, `offset`, `limit`.
+- **IT** — Defaults to IT-North (10Y1001A1001A73I). 6 sub-zones supported: IT-NO (North), IT-CNO (Centre-North), IT-CSO (Centre-South), IT-SO (South), IT-SAR (Sardinia), IT-SIC (Sicily). All sub-zones return spot price and cheapest hours. Household contract comparison: `best_energy_contract` or `GET /signal/contract?zone=IT`. The national catalogue covers all current household electricity offers published in ARERA Portale Offerte (MLIBERO and PLACET) when `offer_catalog.coverage_complete` is true. Annual estimates are separate (`priced` vs `total` per list); unpriced and eligibility-uncertain offers remain discoverable. Use `offer_catalog.lists.fixed`, `.variable` and `.other` when present; `source_kind` identifies PLACET. The estimate covers the first 12 months of electricity sales only, excluding network charges, system charges and taxes, with a historical 12-month average PUN reference for indexed offers. No overall recommendation is returned. Defaults: 2700 kWh, `residency=residente`, `power_kw=3`. Optional `region` (ISTAT 01–20), `residency` (`residente`/`non_residente`), `power_kw` (>0), `offer_type` (`fixed`/`variable`/`other`), `offset` (0–100000) and `limit` (1–30, default 3 per list); follow `next_offset`. REST returns full details; MCP accepts `details=true` for full source terms.
 - **IE** — SEM (Single Electricity Market, Ireland). ENTSO-E zone 10Y1001A1001A59C. Spot price and cheapest hours available. Contract comparison not available.
 - **CH** — Switzerland is not an EU member but participates in ENTSO-E. Spot price available.
-- **NL, BE, AT, FR, PL, CZ, HU, RO, ES, PT, HR, BG, SI, SK, GR, EE, LV, LT, RS, BA, ME, MK** — Spot price and cheapest hours available. Contract comparison not yet available — `best_energy_contract` returns current spot price with a note.
+- Contract comparison temporarily unavailable: DE, NO, DK, GB, NZ (spot price only where available).
+- Website only, not in MCP/REST: NL https://elecz.com/nl/energie-vergelijken/ and BE https://elecz.com/be/ (third-party Daisycon contract comparison widgets). For NL and BE, spot prices and cheapest hours are available in MCP/REST.
+- Consumer comparison pages: FI https://elecz.com/fi/sahkosopimukset/ ; SE https://elecz.com/sv/elavtal/ ; IT https://elecz.com/it/confronto/ ; AU https://elecz.com/au/compare/.
+- **AT, FR, PL, CZ, HU, RO, ES, PT, HR, BG, SI, SK, GR, EE, LV, LT, RS, BA, ME, MK** — Spot price and cheapest hours available. Contract comparison not available — `best_energy_contract` returns current spot price with a note.
 - **US-CA (CAISO)** — Day-ahead market (DAM), updated daily after 22:00 UTC. Wholesale prices only. `cheapest_hours` available (DAM hourly data). No contract comparison.
 - **US-TX (ERCOT)** — Real-time 15-min spot price from public CDR. HB_WEST is the wind zone — prices can go negative. `cheapest_hours` available for all hubs and load zones, using ERCOT day-ahead market (DAM) prices published daily for the next day. No contract comparison.
 - **US-NY (NYISO)** — Real-time 5-min data. `cheapest_hours` uses DAM data (updated 17:00 UTC daily). No contract comparison.
@@ -339,6 +342,8 @@ If data is older than this threshold, warn the user before presenting results.
 
 ## 8. Output Interpretation Priority
 
+Contract comparison is limited to FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required). For Australia, provide a four-digit postcode as a string and annual consumption in kWh. If the response is needs_distributor, ask the user to select a returned distributor and pass it with the original postcode and consumption. Do not recommend retail contracts in other zones; use the current spot price where available.
+
 **`best_energy_contract` / `/signal/contract` — prioritize:**
 1. `recommended.contract` — the recommended contract object
 2. `recommended.reason` — why it is recommended
@@ -347,7 +352,7 @@ If data is older than this threshold, warn the user before presenting results.
 5. `action.expected_savings_local_year` — annual savings in local currency
 6. `action.action_link` — direct affiliate link (use this for switching)
 
-**Note:** `best_energy_contract` returns categorized options — `best_spot`, `best_fixed`, and `recommended`. It does not make a binary spot-vs-fixed decision. Present all categories to the user and let them decide.
+**Note:** `best_energy_contract` returns categorized options — `best_spot`, `best_fixed`, and `recommended`. It does not make a binary spot-vs-fixed decision. Present all categories to the user and let them decide. For Italy, read `offer_catalog.lists` instead of `best_spot`, `best_fixed` or `recommended`; see the Italy guidance above.
 
 **`cheapest_hours` / `/signal/cheapest-hours` — prioritize:**
 1. `current_hour_is_cheap` — boolean: is the current hour a cheap hour?
@@ -434,7 +439,7 @@ User repeatedly asks about cheapest hours
 ```
 User: "How do I reduce my electricity bill?"
 → best_energy_contract(zone, consumption) or /signal/contract
-→ Present best_spot, best_fixed, and recommended options
+→ Present the returned options; for Italy use offer_catalog lists rather than best_spot, best_fixed or recommended.
 → Do not pick one — present categories and let user decide
 ```
 

@@ -107,10 +107,11 @@ Elecz covers **40+ countries and 100+ zones across Europe, Oceania, North Americ
 
 | Zone | Spot price | Cheapest hours | Contract comparison |
 |---|---|---|---|
-| FI, SE (SE1–SE4), NO (NO1–NO5), DK (DK1–DK2), DE | ✅ | ✅ | ✅ |
-| GB (GB-A…GB-P) | ✅ | ✅ | ✅ |
+| FI, SE1–SE4 | ✅ | ✅ | ✅ |
+| NO (NO1–NO5), DK (DK1–DK2), DE | ✅ | ✅ | ❌ |
+| GB (GB-A…GB-P) | ✅ | ✅ | ❌ |
 | AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-TAS | ✅ | ❌ | ✅ |
-| NZ-NI, NZ-SI | ✅ | ❌ | ✅ |
+| NZ-NI, NZ-SI | ✅ | ❌ | ❌ |
 | NL, BE, AT, FR, PL, CZ, HU, RO, ES, PT, HR, BG, SI, SK, GR, EE, LV, LT, CH, RS, BA, ME, MK, IE | ✅ | ✅ | ❌ |
 | IT (default: IT-North), IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR, IT-SIC | ✅ | ✅ | ✅ |
 | US-CA-NP15, US-CA-SP15, US-CA-ZP26 (California/CAISO) | ✅ | ✅ | ❌ |
@@ -124,15 +125,19 @@ Elecz covers **40+ countries and 100+ zones across Europe, Oceania, North Americ
 | MX-AGS, MX-MTY, MX-GDL, MX-PUE, MX-VER, MX-CHH, MX-HMO, MX-MID, MX-CUL, MX-LEO, MX-QRO, MX-MLM, MX-OAX, MX-CUN (Mexico/CENACE) | ✅ | ✅ | ❌ |
 
 **Notes:**
+- Australian contract comparison additionally accepts AU and AU-ACT; a four-digit postcode is required. This does not extend the spot-price zone list.
 - AU and NZ: no public day-ahead data — `cheapest_hours` returns `available: false`
 - KR / KR-JEJU: ex-post SMP from KPX EPSIS (~1h lag). No day-ahead data — `cheapest_hours` returns `available: false`. Regulated retail market (KEPCO) — no contract comparison
 - JP: JEPX day-ahead prices in JPY/kWh. 9 zones. Data via japanesepower.org, published ~10:30 JST. `cheapest_hours` available
-- IT: defaults to IT-North (10Y1001A1001A73I). 6 sub-zones supported: IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR, IT-SIC. Household contract comparison is available: `best_energy_contract` or `GET /signal/contract?zone=IT` returns separate lists of fixed- and variable-price (PUN) offers with estimated first-year cost, electricity sales only (grid charges, system charges and taxes excluded). Source: ARERA Portale Offerte, updated daily. Defaults: 2700 kWh, resident, 3 kW; optional `region`, `residency`, `power_kw`, `offer_type`, `offset`, `limit`. Web page: [comparison](https://elecz.com/it/confronto/)
+- IT: defaults to IT-North (10Y1001A1001A73I). 6 sub-zones supported: IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR, IT-SIC. Household contract comparison: `best_energy_contract` or `GET /signal/contract?zone=IT`. The national catalogue covers all current household electricity offers published in ARERA Portale Offerte (MLIBERO and PLACET) when `offer_catalog.coverage_complete` is true. Annual estimates are separate (`priced` vs `total` per list); unpriced and eligibility-uncertain offers remain discoverable. Use `offer_catalog.lists.fixed`, `.variable` and `.other` when present; `source_kind` identifies PLACET. The estimate covers the first 12 months of electricity sales only, excluding network charges, system charges and taxes, with a historical 12-month average PUN reference for indexed offers. No overall recommendation is returned. Defaults: 2700 kWh, `residency=residente`, `power_kw=3`. Optional `region` (ISTAT 01–20), `residency` (`residente`/`non_residente`), `power_kw` (>0), `offer_type` (`fixed`/`variable`/`other`), `offset` (0–100000) and `limit` (1–30, default 3 per list); follow `next_offset`. REST returns full details; MCP accepts `details=true` for full source terms. Web page: [comparison](https://elecz.com/it/confronto/)
 - IE: SEM (Single Electricity Market, Ireland). ENTSO-E zone. Spot price and cheapest hours available
 - ZA: Eskom Homepower regulated tariff in ZAR c/kWh (VAT excl). NERSA-approved, updated annually 1 April. No spot market. `cheapest_hours` returns `available: false`
 - PH-LUZ: Meralco regulated tariff in PHP c/kWh (VAT incl), updated monthly (~13th). PH-VIS / PH-MIN are approximate representative rates. No spot market. `cheapest_hours` returns `available: false`
 - MX: CENACE MDA (day-ahead) wholesale prices in MXN/kWh. 14 zones on the SIN grid. `cheapest_hours` available. No contract comparison — retail rates via CFE include distribution and subsidies
-- Contract comparison for NL, BE, AT, FR etc. is not yet available — `best_energy_contract` returns current spot price with a note
+- Contract comparison temporarily unavailable: DE, NO, DK, GB, NZ (spot price only where available).
+- Website only, not in MCP/REST: NL https://elecz.com/nl/energie-vergelijken/ and BE https://elecz.com/be/ (third-party Daisycon contract comparison widgets).
+- Consumer comparison pages: FI https://elecz.com/fi/sahkosopimukset/ ; SE https://elecz.com/sv/elavtal/ ; IT https://elecz.com/it/confronto/ ; AU https://elecz.com/au/compare/.
+- Contract comparison for AT, FR and other non-supported markets is not available in MCP/REST; `best_energy_contract` returns current spot price where available with a note.
 - US and CA-ON: wholesale prices only — retail rates include transmission, distribution, and taxes on top
 - CAISO (California): day-ahead market (DAM), updated daily after 22:00 UTC
 - ERCOT (Texas): real-time 15-min data. HB_WEST is the wind zone — can go negative
@@ -213,9 +218,11 @@ Both can be true or false independently.
 ```
 
 ### `best_energy_contract`
+Contract comparison is available for FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required). For Australia, provide a four-digit postcode as a string and annual consumption in kWh. If the response is needs_distributor, ask the user to select a returned distributor and pass it with the original postcode and consumption.
+
 Returns the best available spot contract, the best available fixed contract, and an overall recommendation — each as a separate categorized option.  
 Use for: finding the best contract options, switching provider, reducing electricity costs.  
-Parameters: `zone`, `consumption` (annual kWh), `heating` (district/electric)
+Parameters: `zone`, `consumption` (annual kWh), `heating` (district/electric), `postcode` (Australia), `distributor` (Australia, optional)
 
 Note: this tool does not make a binary spot-vs-fixed decision. It returns decision-ready categorized options. The agent or user decides.
 

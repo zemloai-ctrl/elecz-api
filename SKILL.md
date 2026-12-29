@@ -79,18 +79,22 @@ Use for: EV charging, dishwasher, washing machine, boiler, batch jobs, any sched
 | `cheap_hours_remaining_today` | Cheap hours still ahead in the window |
 
 ### best_energy_contract
-Contract comparison and savings estimate. **Markets:** FI, SE, IT, NO, DK, DE, GB, AU, NZ.
-Also available via REST: `GET /signal/contract?zone=GB&consumption=2700`
-Inputs: `zone`, `consumption?` (annual kWh), `heating?` (district/electric)
+Contract comparison and annual cost estimates where calculable. **Markets:** FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required). For Australia, provide a four-digit postcode as a string and annual consumption in kWh. If the response is needs_distributor, ask the user to select a returned distributor and pass it with the original postcode and consumption.
+
+Contract comparison temporarily unavailable: DE, NO, DK, GB, NZ (spot price only where available).
+Website only, not in MCP/REST: NL https://elecz.com/nl/energie-vergelijken/ and BE https://elecz.com/be/ (third-party Daisycon contract comparison widgets).
+Consumer comparison pages: FI https://elecz.com/fi/sahkosopimukset/ ; SE https://elecz.com/sv/elavtal/ ; IT https://elecz.com/it/confronto/ ; AU https://elecz.com/au/compare/.
+Also available via REST: `GET /signal/contract?zone=IT&consumption=2700`
+Inputs: `zone`, `consumption?` (annual kWh), `heating?` (district/electric), `postcode` (Australia), `distributor?` (Australia)
 Outputs: `provider`, `contract_type`, `annual_cost_estimate`, `savings`, `action_link`
 
 For ZA and PH: returns regulated tariff data — no contract switching available.
 For all other zones without contract data: returns current spot price with a note.
 
-Defaults: NZ 8000 kWh · AU 4500 · GB 2700 · DE 3500 · US-CA 6500 · US-TX/US-NY 12000/7000 · CA-ON 9000 · KR 3500 · JP 4300 · ZA 3500 · PH 2400 · MX 2200 · others 2000–3500 kWh/year
+Defaults where applicable: FI 2000 kWh · IT 2700 kWh · AU 4500 kWh/year. Sweden uses the closest available example profile (2000, 6000 or 20000 kWh/year).
 
 ## Market notes
-**Italy (IT):** Defaults to IT-North (10Y1001A1001A73I). 6 sub-zones supported: IT-NO (North), IT-CNO (Centre-North), IT-CSO (Centre-South), IT-SO (South), IT-SAR (Sardinia), IT-SIC (Sicily). Spot price and cheapest hours available for all sub-zones. Household contract comparison is available: `best_energy_contract` or `GET /signal/contract?zone=IT` returns separate lists of fixed- and variable-price (PUN) offers with estimated first-year cost, electricity sales only (grid charges, system charges and taxes excluded). Source: ARERA Portale Offerte, updated daily. Defaults: 2700 kWh, resident, 3 kW; optional `region`, `residency`, `power_kw`, `offer_type`, `offset`, `limit`.
+**Italy (IT):** Defaults to IT-North (10Y1001A1001A73I). 6 sub-zones supported: IT-NO (North), IT-CNO (Centre-North), IT-CSO (Centre-South), IT-SO (South), IT-SAR (Sardinia), IT-SIC (Sicily). Spot price and cheapest hours available for all sub-zones. Household contract comparison: `best_energy_contract` or `GET /signal/contract?zone=IT`. The national catalogue covers all current household electricity offers published in ARERA Portale Offerte (MLIBERO and PLACET) when `offer_catalog.coverage_complete` is true. Annual estimates are separate (`priced` vs `total` per list); unpriced and eligibility-uncertain offers remain discoverable. Use `offer_catalog.lists.fixed`, `.variable` and `.other` when present; `source_kind` identifies PLACET. The estimate covers the first 12 months of electricity sales only, excluding network charges, system charges and taxes, with a historical 12-month average PUN reference for indexed offers. No overall recommendation is returned. Defaults: 2700 kWh, `residency=residente`, `power_kw=3`. Optional `region` (ISTAT 01–20), `residency` (`residente`/`non_residente`), `power_kw` (>0), `offer_type` (`fixed`/`variable`/`other`), `offset` (0–100000) and `limit` (1–30, default 3 per list); follow `next_offset`. REST returns full details; MCP accepts `details=true` for full source terms.
 **Germany (DE):** Arbeitspreis brutto ct/kWh incl. MwSt 19%. Netzentgelt (~10–15 ct/kWh) not included — set by local grid operator, same regardless of provider.
 **Ireland (IE):** SEM (Single Electricity Market). ENTSO-E zone. Spot price and cheapest hours available.
 **United Kingdom (GB):** Octopus Agile 30-min pricing. Sub-zones GB-A..GB-P available.
