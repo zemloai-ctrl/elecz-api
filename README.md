@@ -134,7 +134,10 @@ Elecz covers **40+ countries and 100+ zones across Europe, Oceania, North Americ
 - ZA: Eskom Homepower regulated tariff in ZAR c/kWh (VAT excl). NERSA-approved, updated annually 1 April. No spot market. `cheapest_hours` returns `available: false`
 - PH-LUZ: Meralco regulated tariff in PHP c/kWh (VAT incl), updated monthly (~13th). PH-VIS / PH-MIN are approximate representative rates. No spot market. `cheapest_hours` returns `available: false`
 - MX: CENACE MDA (day-ahead) wholesale prices in MXN/kWh. 14 zones on the SIN grid. `cheapest_hours` available. No contract comparison — retail rates via CFE include distribution and subsidies
-- Contract comparison for NL, BE, AT, FR etc. is not yet available — `best_energy_contract` returns current spot price with a note
+- Contract comparison temporarily unavailable: DE, NO, DK, GB, NZ (spot price only where available).
+- Website only, not in MCP/REST: NL https://elecz.com/nl/energie-vergelijken/ and BE https://elecz.com/be/ (third-party Daisycon contract comparison widgets).
+- Consumer comparison pages: FI https://elecz.com/fi/sahkosopimukset/ ; SE https://elecz.com/sv/elavtal/ ; IT https://elecz.com/it/confronto/ ; AU https://elecz.com/au/compare/.
+- Contract comparison for AT, FR and other non-supported markets is not available in MCP/REST; `best_energy_contract` returns current spot price where available with a note.
 - US and CA-ON: wholesale prices only — retail rates include transmission, distribution, and taxes on top
 - CAISO (California): day-ahead market (DAM), updated daily after 22:00 UTC
 - ERCOT (Texas): real-time 15-min data. HB_WEST is the wind zone — can go negative

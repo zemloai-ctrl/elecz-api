@@ -80,6 +80,10 @@ Use for: EV charging, dishwasher, washing machine, boiler, batch jobs, any sched
 
 ### best_energy_contract
 Contract comparison and annual cost estimates where calculable. **Markets:** FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required). For Australia, provide a four-digit postcode as a string and annual consumption in kWh. If the response is needs_distributor, ask the user to select a returned distributor and pass it with the original postcode and consumption.
+
+Contract comparison temporarily unavailable: DE, NO, DK, GB, NZ (spot price only where available).
+Website only, not in MCP/REST: NL https://elecz.com/nl/energie-vergelijken/ and BE https://elecz.com/be/ (third-party Daisycon contract comparison widgets).
+Consumer comparison pages: FI https://elecz.com/fi/sahkosopimukset/ ; SE https://elecz.com/sv/elavtal/ ; IT https://elecz.com/it/confronto/ ; AU https://elecz.com/au/compare/.
 Also available via REST: `GET /signal/contract?zone=IT&consumption=2700`
 Inputs: `zone`, `consumption?` (annual kWh), `heating?` (district/electric), `postcode` (Australia), `distributor?` (Australia)
 Outputs: `provider`, `contract_type`, `annual_cost_estimate`, `savings`, `action_link`

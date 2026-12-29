@@ -36,6 +36,21 @@ class ContractMarketsTest(unittest.TestCase):
         self.assertTrue(legacy["switch_recommended"]["nullable"])
         self.assertTrue(legacy["action"]["properties"]["savings_currency"]["nullable"])
 
+    def test_three_market_groups_and_consumer_links(self):
+        spec = json.loads(self.read("openapi.json"))
+        op = spec["paths"]["/signal/contract"]["get"]
+        documents = [op["description"]] + [
+            self.read(path) for path in ("README.md", "AGENT_SPEC.md", "SKILL.md",
+                                         "elecz/SKILL.md", "skills/SKILL.md")
+        ]
+        for doc in documents:
+            self.assertIn("Contract comparison temporarily unavailable: DE, NO, DK, GB, NZ (spot price only where available).", doc)
+            self.assertIn("Website only, not in MCP/REST: NL", doc)
+            for url in ("https://elecz.com/nl/energie-vergelijken/", "https://elecz.com/be/",
+                        "https://elecz.com/fi/sahkosopimukset/", "https://elecz.com/sv/elavtal/",
+                        "https://elecz.com/it/confronto/", "https://elecz.com/au/compare/"):
+                self.assertIn(url, doc)
+
     def test_agent_docs_share_contract_scope(self):
         for path in ("smithery.yaml", "gemini-extension.json", "LAUNCHGUIDE.md",
                      "SKILL.md", "elecz/SKILL.md", "skills/SKILL.md", "README.md", "AGENT_SPEC.md"):
