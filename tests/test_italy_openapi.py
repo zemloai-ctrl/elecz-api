@@ -9,7 +9,11 @@ class ItalyOpenAPITest(unittest.TestCase):
         spec = json.loads((Path(__file__).resolve().parents[1] / "openapi.json").read_text())
         self.operation = spec["paths"]["/signal/contract"]["get"]
         self.parameters = {p["name"]: p for p in self.operation["parameters"]}
-        self.italy = self.operation["responses"]["200"]["content"]["application/json"]["schema"]["anyOf"][1]
+        self.schemas = spec["components"]["schemas"]
+        self.italy = self.resolve(self.operation["responses"]["200"]["content"]["application/json"]["schema"]["anyOf"][1])
+
+    def resolve(self, schema):
+        return self.schemas[schema["$ref"].rsplit("/", 1)[-1]] if "$ref" in schema else schema
 
     def test_rest_filters_match_core(self):
         expected = {
@@ -30,17 +34,17 @@ class ItalyOpenAPITest(unittest.TestCase):
         properties = self.italy["properties"]
         self.assertEqual(properties["comparison_state"]["enum"], ["catalog"])
         self.assertTrue(properties["recommended"]["nullable"])
-        catalog = properties["offer_catalog"]["properties"]
+        catalog = self.resolve(properties["offer_catalog"])["properties"]
         self.assertEqual(catalog["coverage_complete"]["type"], "boolean")
         self.assertEqual(set(catalog["source_counts"]["properties"]), {"MLIBERO", "PLACET"})
         lists = catalog["lists"]["properties"]
         self.assertEqual(set(lists), {"fixed", "variable", "other"})
         for group in lists.values():
-            fields = group["properties"]
+            fields = self.resolve(group)["properties"]
             self.assertIn("priced", fields)
             self.assertIn("total", fields)
             self.assertTrue(fields["next_offset"]["nullable"])
-            row = fields["offers"]["items"]["properties"]
+            row = self.resolve(fields["offers"]["items"])["properties"]
             self.assertEqual(row["source_kind"]["enum"], ["MLIBERO", "PLACET"])
             self.assertTrue(row["annual_cost_estimate_eur"]["nullable"])
             self.assertIn("eligibility_status", row)
