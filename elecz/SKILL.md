@@ -72,6 +72,8 @@ Response includes current-hour context signals:
 
 ### best_energy_contract
 Contract comparison and savings estimate. **Markets:** FI, SE, IT, NO, DK, DE, GB, AU, NZ.
+
+Italy: The national catalogue covers all current household electricity offers published in ARERA Portale Offerte (MLIBERO and PLACET) when `offer_catalog.coverage_complete` is true. Annual estimates are separate (`priced` vs `total` per list); unpriced and eligibility-uncertain offers remain discoverable. Use `offer_catalog.lists.fixed`, `.variable` and `.other` when present; `source_kind` identifies PLACET. The estimate covers the first 12 months of electricity sales only, excluding network charges, system charges and taxes, with a historical 12-month average PUN reference for indexed offers. No overall recommendation is returned. Defaults: 2700 kWh, `residency=residente`, `power_kw=3`. Optional `region` (ISTAT 01–20), `residency` (`residente`/`non_residente`), `power_kw` (>0), `offer_type` (`fixed`/`variable`/`other`), `offset` (0–100000) and `limit` (1–30, default 3 per list); follow `next_offset`. REST returns full details; MCP accepts `details=true` for full source terms.
 Also available via REST: `GET /signal/contract?zone=GB&consumption=2700`
 For ZA and PH: returns regulated tariff data — no contract switching available.
 For all other zones: returns current spot price with a note.

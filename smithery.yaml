@@ -106,10 +106,10 @@ tools:
           description: "False if day-ahead data is incomplete or partially missing."
 
   - name: best_energy_contract
-    description: "Find and compare electricity contracts. Returns best spot contract, best fixed contract, and seasonal recommendation with expected annual savings and direct switch link. Contract comparison available for FI, SE, NO, DK, DE, GB, AU, NZ. Also available via REST: GET /signal/contract?zone=GB&consumption=2700"
+    description: "Find and compare electricity contracts. Returns best spot contract, best fixed contract, and seasonal recommendation with expected annual savings and direct switch link. Contract comparison available for FI, SE, NO, DK, DE, GB, AU, NZ. Italy (IT): full current household ARERA MLIBERO and PLACET catalogue when coverage_complete is true; annual estimates when calculable. See offer_catalog.lists, not best_spot or best_fixed. Also available via REST: GET /signal/contract?zone=GB&consumption=2700"
     parameters:
       - name: zone
-        description: "Electricity market zone for contract comparison. Supported zones: FI, SE, SE1-SE4, NO, NO1-NO5, DK, DK1-DK2, DE, GB, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-TAS, NZ-NI, NZ-SI."
+        description: "Electricity market zone for contract comparison. Supported zones: FI, SE, SE1-SE4, NO, NO1-NO5, DK, DK1-DK2, DE, GB, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-TAS, NZ-NI, NZ-SI, IT, IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR, IT-SIC."
         type: string
         required: true
       - name: consumption
@@ -120,12 +120,43 @@ tools:
         description: "Heating type affects consumption profile. Options: district (default), electric (for heat pumps or electric floor heating)."
         type: string
         required: false
+      - name: region
+        description: "Italy only: ISTAT region code 01-20."
+        type: string
+        required: false
+      - name: residency
+        description: "Italy only: residente or non_residente; default residente."
+        type: string
+        required: false
+      - name: power_kw
+        description: "Italy only: positive contracted power in kW; default 3."
+        type: number
+        required: false
+      - name: offer_type
+        description: "Italy only: fixed, variable or other."
+        type: string
+        required: false
+      - name: offset
+        description: "Italy only: continuation offset, 0-100000."
+        type: integer
+        required: false
+      - name: limit
+        description: "Italy only: offers per list, 1-30; default 3."
+        type: integer
+        required: false
+      - name: details
+        description: "Italy MCP only: true for full source data."
+        type: boolean
+        required: false
     outputSchema:
       type: object
       properties:
         zone:
           type: string
           description: "The requested zone code."
+        offer_catalog:
+          type: object
+          description: "Italy: lists of fixed, variable and other offers; source_counts, source_dates and coverage_complete describe source coverage. Each list has total, priced and next_offset."
         switch_recommended:
           type: boolean
           description: "True if switching contract is recommended based on current market conditions."

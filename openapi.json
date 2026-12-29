@@ -572,7 +572,7 @@
     "/signal/contract": {
       "get": {
         "summary": "Contract Comparison and Switching Recommendation (CONTRACT)",
-        "description": "Returns contract recommendations, switching advice, and estimated annual savings.\n\nUse this when the question involves:\n- Which electricity contract is best\n- Should I switch provider\n- How much can I save\n- Spot vs fixed contract comparison\n\nThis endpoint includes current spot price — no need to call /signal/spot separately.\n\nContract comparison available: FI, SE, IT (all zones), NO, DK, DE, GB, AU-*, NZ-*. This does NOT include GB's regional sub-zones (GB-A..GB-P) — those return spot price only, with contract_comparison: not_available.\nFor ZA and PH: returns regulated tariff data (price_type: regulated) — no contract switching available.\nFor MX, KR, JP, and other zones: returns spot price with a note that contract comparison is not available.\n\nConsumption defaults by market: Nordic 2000, IT 2700, DE 3500, GB 2700, AU 4500, NZ 8000 kWh/year.\nSet heating=electric for heat pumps or floor heating.\n\nKey fields:\n- switch_recommended (bool)\n- best_spot / best_fixed — top contracts by type\n- recommended.contract — overall recommendation with reason\n- action.expected_savings_local_year — annual savings in local currency\n- action.action_link — direct affiliate link for switching\n\nTool priority:\n- Current price only → /signal/spot\n- Timing / scheduling → /signal/cheapest-hours\n- Contract or switching advice → /signal/contract (this tool)",
+        "description": "Returns contract recommendations, switching advice, and estimated annual savings.\n\nUse this when the question involves:\n- Which electricity contract is best\n- Should I switch provider\n- How much can I save\n- Spot vs fixed contract comparison\n\nThis endpoint includes current spot price — no need to call /signal/spot separately.\n\nContract comparison available: FI, SE, IT (all zones), NO, DK, DE, GB, AU-*, NZ-*. This does NOT include GB's regional sub-zones (GB-A..GB-P) — those return spot price only, with contract_comparison: not_available.\nFor ZA and PH: returns regulated tariff data (price_type: regulated) — no contract switching available.\nFor MX, KR, JP, and other zones: returns spot price with a note that contract comparison is not available.\n\nConsumption defaults by market: Nordic 2000, IT 2700, DE 3500, GB 2700, AU 4500, NZ 8000 kWh/year.\nSet heating=electric for heat pumps or floor heating.\n\nItaly: national catalogue of all current household electricity offers from ARERA Portale Offerte (MLIBERO and PLACET) when offer_catalog.coverage_complete is true, before regional filtering. Coverage is not the percentage with annual cost estimates. Read offer_catalog.lists.fixed, variable and other (when present); PLACET is identified by source_kind within the price-type lists. Each list has total, priced, offers, unpriced_examples and next_offset. Offers without estimates and offers with eligibility restrictions remain discoverable. Defaults: 2700 kWh, residente, 3 kW; PUN-indexed estimates use the historical 12-month average PUN, not a forecast. Costs cover electricity sales only, excluding grid, system charges and taxes. No overall recommendation or estimated savings is returned for the Italy catalogue. REST always returns detailed rows; details is MCP-only.\n\nKey fields (legacy responses; Italy catalogue uses offer_catalog instead):\n- switch_recommended (bool)\n- best_spot / best_fixed — top contracts by type\n- recommended.contract — overall recommendation with reason\n- action.expected_savings_local_year — annual savings in local currency\n- action.action_link — direct affiliate link for switching\n\nTool priority:\n- Current price only → /signal/spot\n- Timing / scheduling → /signal/cheapest-hours\n- Contract or switching advice → /signal/contract (this tool)",
         "operationId": "getContractComparison",
         "parameters": [
           {
@@ -715,7 +715,7 @@
             "schema": {
               "type": "integer"
             },
-            "description": "Annual kWh consumption. Defaults: NZ 8000, AU 4500, GB 2700, DE 3500, Nordic 2000."
+            "description": "Annual kWh consumption. Defaults: NZ 8000, AU 4500, GB 2700, DE 3500, Nordic 2000. Italy defaults to 2700 kWh/year."
           },
           {
             "name": "heating",
@@ -730,6 +730,80 @@
               "default": "district"
             },
             "description": "Heating type. Use electric if user heats with electricity — affects contract type recommendation."
+          },
+          {
+            "name": "residency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "residente",
+                "non_residente"
+              ],
+              "default": "residente"
+            },
+            "description": "Italy only. Household residence status."
+          },
+          {
+            "name": "power_kw",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 3
+            },
+            "description": "Italy only. Contracted power in kW; must be positive."
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(0[1-9]|1[0-9]|20)$"
+            },
+            "description": "Italy only. ISTAT region code, preserving its leading zero; omit for national catalogue. Known outside-region offers are excluded."
+          },
+          {
+            "name": "offer_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fixed",
+                "variable",
+                "other"
+              ]
+            },
+            "description": "Italy only. Select a price-type list; omit for all lists. PLACET is a source kind, not a price type."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0
+            },
+            "description": "Italy only. Offset within each requested list; follow next_offset."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "default": 3
+            },
+            "description": "Italy only. Maximum offers returned per list; unpriced_examples are additional examples on the initial page."
           }
         ],
         "responses": {
@@ -738,113 +812,3003 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "signal": {
-                      "type": "string",
-                      "example": "elecz_contract"
-                    },
-                    "zone": {
-                      "type": "string"
-                    },
-                    "currency": {
-                      "type": "string"
-                    },
-                    "unit": {
-                      "type": "string"
-                    },
-                    "timestamp": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "spot_price": {
+                  "anyOf": [
+                    {
                       "type": "object",
                       "properties": {
-                        "value": {
-                          "type": "number"
+                        "signal": {
+                          "type": "string",
+                          "example": "elecz_contract"
+                        },
+                        "zone": {
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
                         },
                         "unit": {
                           "type": "string"
-                        }
-                      }
-                    },
-                    "best_spot": {
-                      "type": "object",
-                      "nullable": true,
-                      "description": "Best dynamic/spot contract"
-                    },
-                    "best_fixed": {
-                      "type": "object",
-                      "nullable": true,
-                      "description": "Best fixed/variable contract"
-                    },
-                    "recommended": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "contract": {
-                          "type": "object"
+                        },
+                        "timestamp": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "spot_price": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "unit": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "best_spot": {
+                          "type": "object",
+                          "nullable": true,
+                          "description": "Best dynamic/spot contract"
+                        },
+                        "best_fixed": {
+                          "type": "object",
+                          "nullable": true,
+                          "description": "Best fixed/variable contract"
+                        },
+                        "recommended": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "contract": {
+                              "type": "object"
+                            },
+                            "reason": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "switch_recommended": {
+                          "type": "boolean"
+                        },
+                        "decision_hint": {
+                          "type": "string"
                         },
                         "reason": {
                           "type": "string"
+                        },
+                        "action": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string"
+                            },
+                            "available": {
+                              "type": "boolean"
+                            },
+                            "action_link": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "expected_savings_local_year": {
+                              "type": "number",
+                              "nullable": true
+                            },
+                            "savings_currency": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "contract_comparison": {
+                          "type": "string",
+                          "enum": [
+                            "not_available"
+                          ],
+                          "description": "Present when contract comparison is not available for the zone."
+                        },
+                        "price_type": {
+                          "type": "string",
+                          "enum": [
+                            "regulated"
+                          ],
+                          "description": "Present for ZA and PH zones."
+                        },
+                        "disclaimer": {
+                          "type": "string"
+                        },
+                        "powered_by": {
+                          "type": "string"
                         }
                       }
                     },
-                    "switch_recommended": {
-                      "type": "boolean"
-                    },
-                    "decision_hint": {
-                      "type": "string"
-                    },
-                    "reason": {
-                      "type": "string"
-                    },
-                    "action": {
+                    {
                       "type": "object",
                       "properties": {
-                        "type": {
-                          "type": "string"
-                        },
-                        "available": {
-                          "type": "boolean"
-                        },
-                        "action_link": {
+                        "zone": {
                           "type": "string",
+                          "enum": [
+                            "IT",
+                            "IT-NO",
+                            "IT-CNO",
+                            "IT-CSO",
+                            "IT-SO",
+                            "IT-SAR",
+                            "IT-SIC"
+                          ]
+                        },
+                        "market": {
+                          "type": "string",
+                          "enum": [
+                            "IT"
+                          ]
+                        },
+                        "currency": {
+                          "type": "string",
+                          "enum": [
+                            "EUR"
+                          ]
+                        },
+                        "contract_comparison": {
+                          "type": "string",
+                          "enum": [
+                            "available"
+                          ]
+                        },
+                        "comparison_state": {
+                          "type": "string",
+                          "enum": [
+                            "catalog"
+                          ]
+                        },
+                        "recommended": {
+                          "type": "object",
                           "nullable": true
                         },
-                        "expected_savings_local_year": {
+                        "switch_recommended": {
+                          "type": "boolean",
+                          "nullable": true
+                        },
+                        "estimated_annual_savings": {
                           "type": "number",
                           "nullable": true
                         },
-                        "savings_currency": {
+                        "decision_hint": {
                           "type": "string"
                         },
-                        "status": {
+                        "reason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "cost_scope": {
+                          "type": "string",
+                          "enum": [
+                            "electricity_sales_only"
+                          ]
+                        },
+                        "methodology": {
                           "type": "string"
+                        },
+                        "assumptions": {
+                          "type": "object",
+                          "properties": {
+                            "annual_consumption_kwh": {
+                              "type": "number"
+                            },
+                            "domestic_resident": {
+                              "type": "boolean"
+                            },
+                            "residency_source": {
+                              "type": "string"
+                            },
+                            "power_kw": {
+                              "type": "number"
+                            },
+                            "power_source": {
+                              "type": "string"
+                            },
+                            "band_percentages": {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              }
+                            },
+                            "region": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "price_basis": {
+                              "type": "string"
+                            },
+                            "pun_reference_eur_mwh": {
+                              "type": "number",
+                              "nullable": true
+                            },
+                            "consumption_source": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "powered_by": {
+                          "type": "string"
+                        },
+                        "spot_price": {
+                          "type": "object",
+                          "nullable": true
+                        },
+                        "offers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "description": "Legacy list; catalogue rows are in offer_catalog.lists."
+                        },
+                        "note": {
+                          "type": "string"
+                        },
+                        "offer_catalog": {
+                          "type": "object",
+                          "properties": {
+                            "total_current_household_offers": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "All current household offers before regional filtering."
+                            },
+                            "total_after_region_filter": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "missing_information": {
+                              "type": "string"
+                            },
+                            "cost_scope": {
+                              "type": "string",
+                              "enum": [
+                                "electricity_sales_only"
+                              ]
+                            },
+                            "assumptions": {
+                              "type": "object",
+                              "properties": {
+                                "annual_consumption_kwh": {
+                                  "type": "number"
+                                },
+                                "domestic_resident": {
+                                  "type": "boolean"
+                                },
+                                "residency_source": {
+                                  "type": "string"
+                                },
+                                "power_kw": {
+                                  "type": "number"
+                                },
+                                "power_source": {
+                                  "type": "string"
+                                },
+                                "band_percentages": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "number"
+                                  }
+                                },
+                                "region": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "price_basis": {
+                                  "type": "string"
+                                },
+                                "pun_reference_eur_mwh": {
+                                  "type": "number",
+                                  "nullable": true
+                                },
+                                "consumption_source": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "coverage_complete": {
+                              "type": "boolean",
+                              "description": "True when both source snapshots are complete/current; independent of price estimate availability."
+                            },
+                            "source_dates": {
+                              "type": "object",
+                              "properties": {
+                                "MLIBERO": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "PLACET": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              }
+                            },
+                            "source_counts": {
+                              "type": "object",
+                              "properties": {
+                                "MLIBERO": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "PLACET": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              }
+                            },
+                            "published_at": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "lists": {
+                              "type": "object",
+                              "properties": {
+                                "fixed": {
+                                  "type": "object",
+                                  "properties": {
+                                    "total": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "description": "All offers in this price type after region filtering."
+                                    },
+                                    "priced": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "description": "Number of offers with an annual estimate, not the catalogue coverage."
+                                    },
+                                    "eligibility_counts": {
+                                      "type": "object",
+                                      "properties": {
+                                        "eligible": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "unknown": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "conditions_uncertain": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "not_eligible": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "restricted": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        }
+                                      }
+                                    },
+                                    "offset": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "next_offset": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "nullable": true
+                                    },
+                                    "offers": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "source_offer_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "offer_code": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "supplier": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "supplier_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "name": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "contract_type": {
+                                            "type": "string",
+                                            "enum": [
+                                              "fixed",
+                                              "variable",
+                                              "other"
+                                            ]
+                                          },
+                                          "source_kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "MLIBERO",
+                                              "PLACET"
+                                            ]
+                                          },
+                                          "eligibility_status": {
+                                            "type": "string",
+                                            "enum": [
+                                              "eligible",
+                                              "unknown",
+                                              "conditions_uncertain",
+                                              "not_eligible",
+                                              "restricted"
+                                            ]
+                                          },
+                                          "eligibility_reasons": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "restriction": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "valid_from": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "valid_until": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "residency": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "contracted_power_kw": {
+                                            "type": "object",
+                                            "properties": {
+                                              "min": {
+                                                "type": "number",
+                                                "nullable": true
+                                              },
+                                              "max": {
+                                                "type": "number",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "consumption_kwh": {
+                                            "type": "object",
+                                            "properties": {
+                                              "min": {
+                                                "type": "number",
+                                                "nullable": true
+                                              },
+                                              "max": {
+                                                "type": "number",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "areas": {
+                                            "type": "object",
+                                            "nullable": true
+                                          },
+                                          "price_duration_months": {
+                                            "type": "number",
+                                            "nullable": true
+                                          },
+                                          "band_code": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "band_plan": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "price_components": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "fixed_fees": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "energy_prices_or_margins": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "price_index": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "discounts": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "additional_services": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "conditions": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "price_after_first_year": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "annual_cost_estimate_eur": {
+                                            "type": "number",
+                                            "description": "Estimated first 12 months, electricity sales only; null when not calculable.",
+                                            "nullable": true
+                                          },
+                                          "annual_cost_without_discounts_eur": {
+                                            "type": "number",
+                                            "description": "Estimate without discounts at current prices; not a guaranteed renewal price.",
+                                            "nullable": true
+                                          },
+                                          "estimate_basis": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "estimated": {
+                                            "type": "boolean"
+                                          },
+                                          "link": {
+                                            "type": "object",
+                                            "properties": {
+                                              "url": {
+                                                "type": "string"
+                                              },
+                                              "kind": {
+                                                "type": "string"
+                                              },
+                                              "order_page_verified": {
+                                                "type": "boolean"
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "go_url": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "order_url": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "affiliate": {
+                                            "type": "boolean"
+                                          },
+                                          "elecz_offer_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "link_target": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "link_disclosure": {
+                                            "type": "string",
+                                            "nullable": true
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "unpriced_examples": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "source_offer_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "offer_code": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "supplier": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "supplier_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "name": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "contract_type": {
+                                            "type": "string",
+                                            "enum": [
+                                              "fixed",
+                                              "variable",
+                                              "other"
+                                            ]
+                                          },
+                                          "source_kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "MLIBERO",
+                                              "PLACET"
+                                            ]
+                                          },
+                                          "eligibility_status": {
+                                            "type": "string",
+                                            "enum": [
+                                              "eligible",
+                                              "unknown",
+                                              "conditions_uncertain",
+                                              "not_eligible",
+                                              "restricted"
+                                            ]
+                                          },
+                                          "eligibility_reasons": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "restriction": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "valid_from": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "valid_until": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "residency": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "contracted_power_kw": {
+                                            "type": "object",
+                                            "properties": {
+                                              "min": {
+                                                "type": "number",
+                                                "nullable": true
+                                              },
+                                              "max": {
+                                                "type": "number",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "consumption_kwh": {
+                                            "type": "object",
+                                            "properties": {
+                                              "min": {
+                                                "type": "number",
+                                                "nullable": true
+                                              },
+                                              "max": {
+                                                "type": "number",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "areas": {
+                                            "type": "object",
+                                            "nullable": true
+                                          },
+                                          "price_duration_months": {
+                                            "type": "number",
+                                            "nullable": true
+                                          },
+                                          "band_code": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "band_plan": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "price_components": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "fixed_fees": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "energy_prices_or_margins": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "price_index": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "discounts": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "additional_services": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "conditions": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "price_after_first_year": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "annual_cost_estimate_eur": {
+                                            "type": "number",
+                                            "description": "Estimated first 12 months, electricity sales only; null when not calculable.",
+                                            "nullable": true
+                                          },
+                                          "annual_cost_without_discounts_eur": {
+                                            "type": "number",
+                                            "description": "Estimate without discounts at current prices; not a guaranteed renewal price.",
+                                            "nullable": true
+                                          },
+                                          "estimate_basis": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "estimated": {
+                                            "type": "boolean"
+                                          },
+                                          "link": {
+                                            "type": "object",
+                                            "properties": {
+                                              "url": {
+                                                "type": "string"
+                                              },
+                                              "kind": {
+                                                "type": "string"
+                                              },
+                                              "order_page_verified": {
+                                                "type": "boolean"
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "go_url": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "order_url": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "affiliate": {
+                                            "type": "boolean"
+                                          },
+                                          "elecz_offer_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "link_target": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "link_disclosure": {
+                                            "type": "string",
+                                            "nullable": true
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "variable": {
+                                  "type": "object",
+                                  "properties": {
+                                    "total": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "description": "All offers in this price type after region filtering."
+                                    },
+                                    "priced": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "description": "Number of offers with an annual estimate, not the catalogue coverage."
+                                    },
+                                    "eligibility_counts": {
+                                      "type": "object",
+                                      "properties": {
+                                        "eligible": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "unknown": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "conditions_uncertain": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "not_eligible": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "restricted": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        }
+                                      }
+                                    },
+                                    "offset": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "next_offset": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "nullable": true
+                                    },
+                                    "offers": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "source_offer_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "offer_code": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "supplier": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "supplier_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "name": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "contract_type": {
+                                            "type": "string",
+                                            "enum": [
+                                              "fixed",
+                                              "variable",
+                                              "other"
+                                            ]
+                                          },
+                                          "source_kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "MLIBERO",
+                                              "PLACET"
+                                            ]
+                                          },
+                                          "eligibility_status": {
+                                            "type": "string",
+                                            "enum": [
+                                              "eligible",
+                                              "unknown",
+                                              "conditions_uncertain",
+                                              "not_eligible",
+                                              "restricted"
+                                            ]
+                                          },
+                                          "eligibility_reasons": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "restriction": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "valid_from": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "valid_until": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "residency": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "contracted_power_kw": {
+                                            "type": "object",
+                                            "properties": {
+                                              "min": {
+                                                "type": "number",
+                                                "nullable": true
+                                              },
+                                              "max": {
+                                                "type": "number",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "consumption_kwh": {
+                                            "type": "object",
+                                            "properties": {
+                                              "min": {
+                                                "type": "number",
+                                                "nullable": true
+                                              },
+                                              "max": {
+                                                "type": "number",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "areas": {
+                                            "type": "object",
+                                            "nullable": true
+                                          },
+                                          "price_duration_months": {
+                                            "type": "number",
+                                            "nullable": true
+                                          },
+                                          "band_code": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "band_plan": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "price_components": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "fixed_fees": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "energy_prices_or_margins": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "price_index": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "discounts": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "additional_services": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "conditions": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "price_after_first_year": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "annual_cost_estimate_eur": {
+                                            "type": "number",
+                                            "description": "Estimated first 12 months, electricity sales only; null when not calculable.",
+                                            "nullable": true
+                                          },
+                                          "annual_cost_without_discounts_eur": {
+                                            "type": "number",
+                                            "description": "Estimate without discounts at current prices; not a guaranteed renewal price.",
+                                            "nullable": true
+                                          },
+                                          "estimate_basis": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "estimated": {
+                                            "type": "boolean"
+                                          },
+                                          "link": {
+                                            "type": "object",
+                                            "properties": {
+                                              "url": {
+                                                "type": "string"
+                                              },
+                                              "kind": {
+                                                "type": "string"
+                                              },
+                                              "order_page_verified": {
+                                                "type": "boolean"
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "go_url": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "order_url": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "affiliate": {
+                                            "type": "boolean"
+                                          },
+                                          "elecz_offer_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "link_target": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "link_disclosure": {
+                                            "type": "string",
+                                            "nullable": true
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "unpriced_examples": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "source_offer_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "offer_code": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "supplier": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "supplier_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "name": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "contract_type": {
+                                            "type": "string",
+                                            "enum": [
+                                              "fixed",
+                                              "variable",
+                                              "other"
+                                            ]
+                                          },
+                                          "source_kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "MLIBERO",
+                                              "PLACET"
+                                            ]
+                                          },
+                                          "eligibility_status": {
+                                            "type": "string",
+                                            "enum": [
+                                              "eligible",
+                                              "unknown",
+                                              "conditions_uncertain",
+                                              "not_eligible",
+                                              "restricted"
+                                            ]
+                                          },
+                                          "eligibility_reasons": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "restriction": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "valid_from": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "valid_until": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "residency": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "contracted_power_kw": {
+                                            "type": "object",
+                                            "properties": {
+                                              "min": {
+                                                "type": "number",
+                                                "nullable": true
+                                              },
+                                              "max": {
+                                                "type": "number",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "consumption_kwh": {
+                                            "type": "object",
+                                            "properties": {
+                                              "min": {
+                                                "type": "number",
+                                                "nullable": true
+                                              },
+                                              "max": {
+                                                "type": "number",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "areas": {
+                                            "type": "object",
+                                            "nullable": true
+                                          },
+                                          "price_duration_months": {
+                                            "type": "number",
+                                            "nullable": true
+                                          },
+                                          "band_code": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "band_plan": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "price_components": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "fixed_fees": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "energy_prices_or_margins": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "price_index": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "discounts": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "additional_services": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "conditions": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "price_after_first_year": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "annual_cost_estimate_eur": {
+                                            "type": "number",
+                                            "description": "Estimated first 12 months, electricity sales only; null when not calculable.",
+                                            "nullable": true
+                                          },
+                                          "annual_cost_without_discounts_eur": {
+                                            "type": "number",
+                                            "description": "Estimate without discounts at current prices; not a guaranteed renewal price.",
+                                            "nullable": true
+                                          },
+                                          "estimate_basis": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "estimated": {
+                                            "type": "boolean"
+                                          },
+                                          "link": {
+                                            "type": "object",
+                                            "properties": {
+                                              "url": {
+                                                "type": "string"
+                                              },
+                                              "kind": {
+                                                "type": "string"
+                                              },
+                                              "order_page_verified": {
+                                                "type": "boolean"
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "go_url": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "order_url": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "affiliate": {
+                                            "type": "boolean"
+                                          },
+                                          "elecz_offer_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "link_target": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "link_disclosure": {
+                                            "type": "string",
+                                            "nullable": true
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "other": {
+                                  "type": "object",
+                                  "properties": {
+                                    "total": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "description": "All offers in this price type after region filtering."
+                                    },
+                                    "priced": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "description": "Number of offers with an annual estimate, not the catalogue coverage."
+                                    },
+                                    "eligibility_counts": {
+                                      "type": "object",
+                                      "properties": {
+                                        "eligible": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "unknown": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "conditions_uncertain": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "not_eligible": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "restricted": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        }
+                                      }
+                                    },
+                                    "offset": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "next_offset": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "nullable": true
+                                    },
+                                    "offers": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "source_offer_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "offer_code": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "supplier": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "supplier_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "name": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "contract_type": {
+                                            "type": "string",
+                                            "enum": [
+                                              "fixed",
+                                              "variable",
+                                              "other"
+                                            ]
+                                          },
+                                          "source_kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "MLIBERO",
+                                              "PLACET"
+                                            ]
+                                          },
+                                          "eligibility_status": {
+                                            "type": "string",
+                                            "enum": [
+                                              "eligible",
+                                              "unknown",
+                                              "conditions_uncertain",
+                                              "not_eligible",
+                                              "restricted"
+                                            ]
+                                          },
+                                          "eligibility_reasons": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "restriction": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "valid_from": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "valid_until": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "residency": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "contracted_power_kw": {
+                                            "type": "object",
+                                            "properties": {
+                                              "min": {
+                                                "type": "number",
+                                                "nullable": true
+                                              },
+                                              "max": {
+                                                "type": "number",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "consumption_kwh": {
+                                            "type": "object",
+                                            "properties": {
+                                              "min": {
+                                                "type": "number",
+                                                "nullable": true
+                                              },
+                                              "max": {
+                                                "type": "number",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "areas": {
+                                            "type": "object",
+                                            "nullable": true
+                                          },
+                                          "price_duration_months": {
+                                            "type": "number",
+                                            "nullable": true
+                                          },
+                                          "band_code": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "band_plan": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "price_components": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "fixed_fees": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "energy_prices_or_margins": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "price_index": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "discounts": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "additional_services": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "conditions": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "price_after_first_year": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "annual_cost_estimate_eur": {
+                                            "type": "number",
+                                            "description": "Estimated first 12 months, electricity sales only; null when not calculable.",
+                                            "nullable": true
+                                          },
+                                          "annual_cost_without_discounts_eur": {
+                                            "type": "number",
+                                            "description": "Estimate without discounts at current prices; not a guaranteed renewal price.",
+                                            "nullable": true
+                                          },
+                                          "estimate_basis": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "estimated": {
+                                            "type": "boolean"
+                                          },
+                                          "link": {
+                                            "type": "object",
+                                            "properties": {
+                                              "url": {
+                                                "type": "string"
+                                              },
+                                              "kind": {
+                                                "type": "string"
+                                              },
+                                              "order_page_verified": {
+                                                "type": "boolean"
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "go_url": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "order_url": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "affiliate": {
+                                            "type": "boolean"
+                                          },
+                                          "elecz_offer_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "link_target": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "link_disclosure": {
+                                            "type": "string",
+                                            "nullable": true
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "unpriced_examples": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "source_offer_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "offer_code": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "supplier": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "supplier_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "name": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "contract_type": {
+                                            "type": "string",
+                                            "enum": [
+                                              "fixed",
+                                              "variable",
+                                              "other"
+                                            ]
+                                          },
+                                          "source_kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "MLIBERO",
+                                              "PLACET"
+                                            ]
+                                          },
+                                          "eligibility_status": {
+                                            "type": "string",
+                                            "enum": [
+                                              "eligible",
+                                              "unknown",
+                                              "conditions_uncertain",
+                                              "not_eligible",
+                                              "restricted"
+                                            ]
+                                          },
+                                          "eligibility_reasons": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "restriction": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "valid_from": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "valid_until": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "residency": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "contracted_power_kw": {
+                                            "type": "object",
+                                            "properties": {
+                                              "min": {
+                                                "type": "number",
+                                                "nullable": true
+                                              },
+                                              "max": {
+                                                "type": "number",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "consumption_kwh": {
+                                            "type": "object",
+                                            "properties": {
+                                              "min": {
+                                                "type": "number",
+                                                "nullable": true
+                                              },
+                                              "max": {
+                                                "type": "number",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "areas": {
+                                            "type": "object",
+                                            "nullable": true
+                                          },
+                                          "price_duration_months": {
+                                            "type": "number",
+                                            "nullable": true
+                                          },
+                                          "band_code": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "band_plan": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "price_components": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "fixed_fees": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "energy_prices_or_margins": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "description": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "macroarea": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "type_code": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                },
+                                                "prices": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "amount": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "unit": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "unit_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "band_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "price_type_code": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_from_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      },
+                                                      "consumption_to_kwh": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "price_index": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "discounts": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "additional_services": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "conditions": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "price_after_first_year": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object"
+                                            },
+                                            "nullable": true
+                                          },
+                                          "annual_cost_estimate_eur": {
+                                            "type": "number",
+                                            "description": "Estimated first 12 months, electricity sales only; null when not calculable.",
+                                            "nullable": true
+                                          },
+                                          "annual_cost_without_discounts_eur": {
+                                            "type": "number",
+                                            "description": "Estimate without discounts at current prices; not a guaranteed renewal price.",
+                                            "nullable": true
+                                          },
+                                          "estimate_basis": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "estimated": {
+                                            "type": "boolean"
+                                          },
+                                          "link": {
+                                            "type": "object",
+                                            "properties": {
+                                              "url": {
+                                                "type": "string"
+                                              },
+                                              "kind": {
+                                                "type": "string"
+                                              },
+                                              "order_page_verified": {
+                                                "type": "boolean"
+                                              }
+                                            },
+                                            "nullable": true
+                                          },
+                                          "go_url": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "order_url": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "affiliate": {
+                                            "type": "boolean"
+                                          },
+                                          "elecz_offer_id": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "link_target": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "link_disclosure": {
+                                            "type": "string",
+                                            "nullable": true
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
                         }
-                      }
-                    },
-                    "contract_comparison": {
-                      "type": "string",
-                      "enum": [
-                        "not_available"
-                      ],
-                      "description": "Present when contract comparison is not available for the zone."
-                    },
-                    "price_type": {
-                      "type": "string",
-                      "enum": [
-                        "regulated"
-                      ],
-                      "description": "Present for ZA and PH zones."
-                    },
-                    "disclaimer": {
-                      "type": "string"
-                    },
-                    "powered_by": {
-                      "type": "string"
+                      },
+                      "required": [
+                        "zone",
+                        "contract_comparison",
+                        "comparison_state",
+                        "offer_catalog"
+                      ]
                     }
-                  }
+                  ]
                 },
                 "examples": {
                   "contract_available": {
@@ -862,8 +3826,8 @@
                         "provider": "octopus_agile",
                         "type": "dynamic",
                         "unit_rate_p_kwh": 18.43,
-                        "standing_charge_p_day": 53.0,
-                        "annual_cost_estimate": 691.0,
+                        "standing_charge_p_day": 53,
+                        "annual_cost_estimate": 691,
                         "trust_score": 100,
                         "provider_url": "https://octopus.energy/smart/agile/"
                       },
@@ -871,8 +3835,8 @@
                         "provider": "british_gas",
                         "type": "variable",
                         "unit_rate_p_kwh": 24.5,
-                        "standing_charge_p_day": 61.0,
-                        "annual_cost_estimate": 889.0,
+                        "standing_charge_p_day": 61,
+                        "annual_cost_estimate": 889,
                         "trust_score": 85,
                         "provider_url": "https://www.britishgas.co.uk/energy/gas-and-electricity.html"
                       },
@@ -889,7 +3853,7 @@
                         "type": "switch_contract",
                         "available": true,
                         "action_link": "https://elecz.com/go/octopus_agile",
-                        "expected_savings_local_year": 198.0,
+                        "expected_savings_local_year": 198,
                         "savings_currency": "GBP",
                         "status": "switch_now"
                       },
@@ -926,6 +3890,24 @@
                       "contract_comparison": "not_available",
                       "note": "CENACE MDA wholesale price. Retail rates via CFE include distribution and subsidies.",
                       "powered_by": "Elecz.com"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid Italy catalogue filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "zone": {
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
                     }
                   }
                 }

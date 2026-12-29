@@ -2,12 +2,12 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.zemloai-ctrl/elecz",
   "title": "Elecz — Electricity Prices & Contract Comparison",
-  "description": "Live electricity prices in 40+ countries, cheapest hours, contract comparison (FI, SE, AU and more).",
+  "description": "Electricity prices, cheapest hours, contracts (FI, SE, AU, IT: full ARERA household catalogue).",
   "repository": {
     "url": "https://github.com/zemloai-ctrl/elecz-api",
     "source": "github"
   },
-  "version": "1.9.8",
+  "version": "1.9.9",
   "remotes": [
     {
       "type": "streamable-http",
