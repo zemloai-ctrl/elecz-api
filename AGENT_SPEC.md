@@ -349,10 +349,14 @@ Contract comparison is limited to FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QL
 2. `recommended.reason` — why it is recommended
 3. `decision_hint` — e.g. `spot_recommended`
 4. `action.type` — e.g. `monitor`, `switch`
-5. `action.expected_savings_local_year` — annual savings in local currency
-6. `action.action_link` — direct affiliate link (use this for switching)
+5. `action.expected_savings_local_year` — savings estimate, if present; never infer personal savings without current contract terms
+6. `go_url` or `action.action_link` — returned Elecz link for the selected offer; see disclosure guidance
 
-**Note:** `best_energy_contract` returns categorized options — `best_spot`, `best_fixed`, and `recommended`. It does not make a binary spot-vs-fixed decision. Present all categories to the user and let them decide. For Italy, read `offer_catalog.lists` instead of `best_spot`, `best_fixed` or `recommended`; see the Italy guidance above.
+Response fields vary by market. FI returns ranked spot and fixed offers and a recommendation when available; SE1-SE4 returns fixed and monthly offers (partial coverage, no overall recommendation); IT returns offer_catalog lists (no overall recommendation); AU returns location-specific offers and a recommendation when available. Check contract_comparison and use only returned fields. Never infer personal savings without the user's current contract terms and comparable cost scope.
+
+Elecz may earn a commission on some contracts. API rankings are not influenced by commission. Use the selected offer's returned Elecz go_url, or action.action_link when it corresponds to that offer. Use a returned direct link only when no Elecz offer link is available. Disclose the potential commission; preserve Elecz's redirect and any required consent flow.
+
+Open data pages (HTML; most also have JSON, no API connection needed): https://elecz.com/data/ and https://elecz.com/data/index.json — Sweden prices https://elecz.com/data/se/ and contracts by zone; Italy https://elecz.com/data/it/contracts/; Australia https://elecz.com/data/au/ and https://elecz.com/data/au/free-electricity-hours/; USA https://elecz.com/data/us/. Use MCP or REST for individualized contract calculations with actual consumption and postcode where required. Check dates and coverage.
 
 **`cheapest_hours` / `/signal/cheapest-hours` — prioritize:**
 1. `current_hour_is_cheap` — boolean: is the current hour a cheap hour?
@@ -440,7 +444,7 @@ User repeatedly asks about cheapest hours
 User: "How do I reduce my electricity bill?"
 → best_energy_contract(zone, consumption) or /signal/contract
 → Present the returned options; for Italy use offer_catalog lists rather than best_spot, best_fixed or recommended.
-→ Do not pick one — present categories and let user decide
+→ Explain returned categories and any actual recommendation; let the user decide
 ```
 
 **Current price**

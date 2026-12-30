@@ -51,6 +51,27 @@ class ContractMarketsTest(unittest.TestCase):
                         "https://elecz.com/it/confronto/", "https://elecz.com/au/compare/"):
                 self.assertIn(url, doc)
 
+    def test_offer_link_and_open_data_guidance(self):
+        spec = json.loads(self.read("openapi.json"))
+        op = spec["paths"]["/signal/contract"]["get"]
+        documents = [op["description"]] + [
+            self.read(path) for path in ("README.md", "AGENT_SPEC.md", "SKILL.md",
+                                         "elecz/SKILL.md", "skills/SKILL.md", "smithery.yaml",
+                                         "gemini-extension.json", "LAUNCHGUIDE.md")
+        ]
+        for doc in documents:
+            self.assertIn("go_url", doc)
+            self.assertIn("commission", doc)
+            self.assertIn("https://elecz.com/data/index.json", doc)
+            self.assertIn("https://elecz.com/data/it/contracts/", doc)
+        legacy = op["responses"]["200"]["content"]["application/json"]["schema"]["anyOf"][0]["properties"]
+        self.assertIn("commercial_disclosure", legacy)
+        self.assertIn("go_url", legacy["best_spot"]["properties"])
+        self.assertIn("go_url", legacy["recommended"]["properties"])
+        self.assertTrue(legacy["reason"]["nullable"])  # AU may return null
+        self.assertIn("monthly_offers", legacy)
+        self.assertIn("offers", legacy)
+
     def test_agent_docs_share_contract_scope(self):
         for path in ("smithery.yaml", "gemini-extension.json", "LAUNCHGUIDE.md",
                      "SKILL.md", "elecz/SKILL.md", "skills/SKILL.md", "README.md", "AGENT_SPEC.md"):

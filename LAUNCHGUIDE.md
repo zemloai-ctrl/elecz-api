@@ -9,7 +9,7 @@ Elecz is the single source of truth for electricity prices, cheapest hours, and 
 Three MCP tools turn complex market data into actionable signals without any preprocessing:
 - **spot_price** — real-time wholesale spot price in local currency (EUR, GBP, SEK, NOK, DKK, AUD, NZD, USD, CAD, KRW, JPY, ZAR, PHP, MXN)
 - **cheapest_hours** — cheapest hours next 24h with current-hour context: is now cheap? hours until next cheap slot? when does the cheap block end?
-- **best_energy_contract** — top electricity contracts ranked by annual cost for your consumption profile, with direct switch links
+- **best_energy_contract** — market-specific ranked electricity offers with annual cost estimates where calculable
 
 Data sources: ENTSO-E Transparency Platform (Europe, hourly), Octopus Agile API (GB, 30-min), AEMO (Australia, 5-min), EM6 (New Zealand, 30-min), CAISO OASIS (California, DAM daily), ERCOT CDR (Texas, 15-min), NYISO MIS (New York, 5-min), IESO (Ontario, 5-min), KPX EPSIS (South Korea, hourly SMP), JEPX via japanesepower.org (Japan, day-ahead), CENACE MDA (Mexico, day-ahead), Eskom NERSA tariff (South Africa, regulated), Meralco/ERC (Philippines, regulated).
 
@@ -41,7 +41,11 @@ EV charging optimization, Home automation, Appliance scheduling, Electricity con
 - Current-hour signals: is now cheap, hours until next cheap slot, when cheap block ends
 - Contract comparison for FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required) with annual cost estimates where calculable; Italy: all current ARERA household MLIBERO and PLACET offers when catalogue coverage is complete, with annual estimates when calculable
 - REST endpoint /signal/contract for contract comparison without MCP
-- Savings in local currency with direct provider switch links
+
+Contract comparison temporarily unavailable: DE, NO, DK, GB, NZ (spot price only where available). Website only, not in MCP/REST: NL https://elecz.com/nl/energie-vergelijken/ and BE https://elecz.com/be/ (third-party Daisycon contract comparison widgets).
+
+Open data pages (HTML; most also have JSON, no API connection needed): https://elecz.com/data/ and https://elecz.com/data/index.json — Sweden prices https://elecz.com/data/se/ and contracts by zone; Italy https://elecz.com/data/it/contracts/; Australia https://elecz.com/data/au/ and https://elecz.com/data/au/free-electricity-hours/; USA https://elecz.com/data/us/. Use MCP or REST for individualized contract calculations with actual consumption and postcode where required. Check dates and coverage.
+- Market-specific recommendations and savings estimates only where supported; no guaranteed personal savings. Elecz may earn a commission on some contracts. API rankings are not influenced by commission. Use the selected offer's returned Elecz go_url, or action.action_link when it corresponds to that offer. Use a returned direct link only when no Elecz offer link is available. Disclose the potential commission; preserve Elecz's redirect and any required consent flow.
 - Energy state signal: cheap / normal / expensive with confidence score
 - No authentication required — connect and use immediately
 - MCP-native with Streamable HTTP transport
@@ -64,7 +68,7 @@ EV charging optimization, Home automation, Appliance scheduling, Electricity con
 - "When is electricity cheapest in Monterrey today?"
 - Tool: spot_price — current electricity price for any supported zone
 - Tool: cheapest_hours — cheapest hours next 24h for scheduling decisions
-- Tool: best_energy_contract — contract comparison and savings estimate
+- Tool: best_energy_contract — market-specific contract comparison
 - REST: GET /signal/contract?zone=IT&consumption=2700 — contract comparison without MCP
 
 ## Tags

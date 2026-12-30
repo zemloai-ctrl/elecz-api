@@ -572,7 +572,7 @@
     "/signal/contract": {
       "get": {
         "summary": "Contract Comparison and Switching Recommendation (CONTRACT)",
-        "description": "Returns contract recommendations, switching advice, and estimated annual savings.\n\nUse this when the question involves:\n- Which electricity contract is best\n- Should I switch provider\n- How much can I save\n- Spot vs fixed contract comparison\n\nThis endpoint includes current spot price where available. Comparison outputs depend on the market; Italy and Sweden do not return an overall recommendation.\n\nContract comparison available: FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required). Italian sub-zones IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR and IT-SIC also use the national catalogue; region is an optional filter. SE alone requires choosing SE1-SE4. Other zones return spot price where available with contract_comparison: not_available.\nContract comparison temporarily unavailable: DE, NO, DK, GB, NZ (spot price only where available).\nWebsite only, not in MCP/REST: NL https://elecz.com/nl/energie-vergelijken/ and BE https://elecz.com/be/ (third-party Daisycon contract comparison widgets).\nConsumer comparison pages: FI https://elecz.com/fi/sahkosopimukset/ ; SE https://elecz.com/sv/elavtal/ ; IT https://elecz.com/it/confronto/ ; AU https://elecz.com/au/compare/.\n\nFor Australia, provide a four-digit postcode as a string and annual consumption in kWh. If the response is needs_distributor, ask the user to select a returned distributor and pass it with the original postcode and consumption.\nFor ZA and PH: returns regulated tariff data (price_type: regulated) — no contract switching available.\nFor MX, KR, JP, and other zones: returns spot price with a note that contract comparison is not available.\n\nConsumption defaults where applicable: FI 2000, IT 2700, AU 4500 kWh/year; Sweden uses the closest available example profile (2000, 6000 or 20000 kWh/year). Ask Australian users for actual consumption when possible.\nSet heating=electric for heat pumps or floor heating.\n\nItaly: national catalogue of all current household electricity offers from ARERA Portale Offerte (MLIBERO and PLACET) when offer_catalog.coverage_complete is true, before regional filtering. Coverage is not the percentage with annual cost estimates. Read offer_catalog.lists.fixed, variable and other (when present); PLACET is identified by source_kind within the price-type lists. Each list has total, priced, offers, unpriced_examples and next_offset. Offers without estimates and offers with eligibility restrictions remain discoverable. Defaults: 2700 kWh, residente, 3 kW; PUN-indexed estimates use the historical 12-month average PUN, not a forecast. Costs cover electricity sales only, excluding grid, system charges and taxes. No overall recommendation or estimated savings is returned for the Italy catalogue. REST always returns detailed rows; details is MCP-only.\n\nKey fields (legacy responses; Italy catalogue uses offer_catalog instead):\n- switch_recommended (bool)\n- best_spot / best_fixed — top contracts by type\n- recommended.contract — overall recommendation with reason\n- action.expected_savings_local_year — annual savings in local currency\n- action.action_link — direct affiliate link for switching\n\nTool priority:\n- Current price only → /signal/spot\n- Timing / scheduling → /signal/cheapest-hours\n- Contract or switching advice → /signal/contract (this tool)",
+        "description": "Returns market-specific electricity contract comparisons, with annual cost estimates where calculable and recommendations where available.\n\nUse this when the question involves:\n- Which electricity contract is best\n- Should I switch provider\n- How much can I save\n- Spot vs fixed contract comparison\n\nThis endpoint includes current spot price where available. Comparison outputs depend on the market; Italy and Sweden do not return an overall recommendation.\n\nContract comparison available: FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required). Italian sub-zones IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR and IT-SIC also use the national catalogue; region is an optional filter. SE alone requires choosing SE1-SE4. Other zones return spot price where available with contract_comparison: not_available.\nContract comparison temporarily unavailable: DE, NO, DK, GB, NZ (spot price only where available).\nWebsite only, not in MCP/REST: NL https://elecz.com/nl/energie-vergelijken/ and BE https://elecz.com/be/ (third-party Daisycon contract comparison widgets).\nConsumer comparison pages: FI https://elecz.com/fi/sahkosopimukset/ ; SE https://elecz.com/sv/elavtal/ ; IT https://elecz.com/it/confronto/ ; AU https://elecz.com/au/compare/.\n\nFor Australia, provide a four-digit postcode as a string and annual consumption in kWh. If the response is needs_distributor, ask the user to select a returned distributor and pass it with the original postcode and consumption.\nFor ZA and PH: returns regulated tariff data (price_type: regulated) — no contract switching available.\nFor MX, KR, JP, and other zones: returns spot price with a note that contract comparison is not available.\n\nConsumption defaults where applicable: FI 2000, IT 2700, AU 4500 kWh/year; Sweden uses the closest available example profile (2000, 6000 or 20000 kWh/year). Ask Australian users for actual consumption when possible.\nSet heating=electric for heat pumps or floor heating.\n\nItaly: national catalogue of all current household electricity offers from ARERA Portale Offerte (MLIBERO and PLACET) when offer_catalog.coverage_complete is true, before regional filtering. Coverage is not the percentage with annual cost estimates. Read offer_catalog.lists.fixed, variable and other (when present); PLACET is identified by source_kind within the price-type lists. Each list has total, priced, offers, unpriced_examples and next_offset. Offers without estimates and offers with eligibility restrictions remain discoverable. Defaults: 2700 kWh, residente, 3 kW; PUN-indexed estimates use the historical 12-month average PUN, not a forecast. Costs cover electricity sales only, excluding grid, system charges and taxes. No overall recommendation or estimated savings is returned for the Italy catalogue. REST always returns detailed rows; details is MCP-only.\n\nKey fields (market-specific; Italy catalogue uses offer_catalog instead):\n- switch_recommended (bool)\n- best_spot / best_fixed — top contracts by type\n- recommended.contract — overall recommendation with reason\n- action.expected_savings_local_year — savings estimate in local currency, when provided\n- go_url / action.action_link — returned Elecz link for the selected offer, when provided\n\nResponse fields vary by market. FI returns ranked spot and fixed offers and a recommendation when available; SE1-SE4 returns fixed and monthly offers (partial coverage, no overall recommendation); IT returns offer_catalog lists (no overall recommendation); AU returns location-specific offers and a recommendation when available. Check contract_comparison and use only returned fields. Never infer personal savings without the user's current contract terms and comparable cost scope.\n\nElecz may earn a commission on some contracts. API rankings are not influenced by commission. Use the selected offer's returned Elecz go_url, or action.action_link when it corresponds to that offer. Use a returned direct link only when no Elecz offer link is available. Disclose the potential commission; preserve Elecz's redirect and any required consent flow.\n\nOpen data pages (HTML; most also have JSON, no API connection needed): https://elecz.com/data/ and https://elecz.com/data/index.json — Sweden prices https://elecz.com/data/se/ and contracts by zone; Italy https://elecz.com/data/it/contracts/; Australia https://elecz.com/data/au/ and https://elecz.com/data/au/free-electricity-hours/; USA https://elecz.com/data/us/. Use MCP or REST for individualized contract calculations with actual consumption and postcode where required. Check dates and coverage.\n\nTool priority:\n- Current price only → /signal/spot\n- Timing / scheduling → /signal/cheapest-hours\n- Contract or switching advice → /signal/contract (this tool)",
         "operationId": "getContractComparison",
         "parameters": [
           {
@@ -869,12 +869,40 @@
                         "best_spot": {
                           "type": "object",
                           "nullable": true,
-                          "description": "Best dynamic/spot contract"
+                          "description": "Best dynamic/spot contract where returned",
+                          "properties": {
+                            "go_url": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "direct_url": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "annual_cost_estimate": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          }
                         },
                         "best_fixed": {
                           "type": "object",
                           "nullable": true,
-                          "description": "Best fixed/variable contract"
+                          "description": "Best fixed contract where returned",
+                          "properties": {
+                            "go_url": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "direct_url": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "annual_cost_estimate": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          }
                         },
                         "recommended": {
                           "type": "object",
@@ -885,8 +913,14 @@
                             },
                             "reason": {
                               "type": "string"
+                            },
+                            "go_url": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "Offer link when recommendation itself is an offer, e.g. Australia."
                             }
-                          }
+                          },
+                          "description": "Market-specific recommendation; null or absent where not supported."
                         },
                         "switch_recommended": {
                           "type": "boolean",
@@ -896,7 +930,8 @@
                           "type": "string"
                         },
                         "reason": {
-                          "type": "string"
+                          "type": "string",
+                          "nullable": true
                         },
                         "action": {
                           "type": "object",
@@ -947,6 +982,42 @@
                         },
                         "powered_by": {
                           "type": "string"
+                        },
+                        "commercial_disclosure": {
+                          "type": "string",
+                          "description": "Potential affiliate commission disclosure when returned."
+                        },
+                        "top_spot_offers": {
+                          "type": "array",
+                          "nullable": true,
+                          "items": {
+                            "type": "object"
+                          },
+                          "description": "Market-specific offers, when returned; use the offer-level go_url when available."
+                        },
+                        "top_fixed_offers": {
+                          "type": "array",
+                          "nullable": true,
+                          "items": {
+                            "type": "object"
+                          },
+                          "description": "Market-specific offers, when returned; use the offer-level go_url when available."
+                        },
+                        "monthly_offers": {
+                          "type": "array",
+                          "nullable": true,
+                          "items": {
+                            "type": "object"
+                          },
+                          "description": "Market-specific offers, when returned; use the offer-level go_url when available."
+                        },
+                        "offers": {
+                          "type": "array",
+                          "nullable": true,
+                          "items": {
+                            "type": "object"
+                          },
+                          "description": "Market-specific offers, when returned; use the offer-level go_url when available."
                         }
                       }
                     },

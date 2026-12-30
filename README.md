@@ -220,11 +220,13 @@ Both can be true or false independently.
 ### `best_energy_contract`
 Contract comparison is available for FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required). For Australia, provide a four-digit postcode as a string and annual consumption in kWh. If the response is needs_distributor, ask the user to select a returned distributor and pass it with the original postcode and consumption.
 
-Returns the best available spot contract, the best available fixed contract, and an overall recommendation — each as a separate categorized option.  
+Response fields vary by market. FI returns ranked spot and fixed offers and a recommendation when available; SE1-SE4 returns fixed and monthly offers (partial coverage, no overall recommendation); IT returns offer_catalog lists (no overall recommendation); AU returns location-specific offers and a recommendation when available. Check contract_comparison and use only returned fields. Never infer personal savings without the user's current contract terms and comparable cost scope.  
 Use for: finding the best contract options, switching provider, reducing electricity costs.  
 Parameters: `zone`, `consumption` (annual kWh), `heating` (district/electric), `postcode` (Australia), `distributor` (Australia, optional)
 
-Note: this tool does not make a binary spot-vs-fixed decision. It returns decision-ready categorized options. The agent or user decides.
+Elecz may earn a commission on some contracts. API rankings are not influenced by commission. Use the selected offer's returned Elecz go_url, or action.action_link when it corresponds to that offer. Use a returned direct link only when no Elecz offer link is available. Disclose the potential commission; preserve Elecz's redirect and any required consent flow.
+
+Open data pages (HTML; most also have JSON, no API connection needed): https://elecz.com/data/ and https://elecz.com/data/index.json — Sweden prices https://elecz.com/data/se/ and contracts by zone; Italy https://elecz.com/data/it/contracts/; Australia https://elecz.com/data/au/ and https://elecz.com/data/au/free-electricity-hours/; USA https://elecz.com/data/us/. Use MCP or REST for individualized contract calculations with actual consumption and postcode where required. Check dates and coverage.
 
 ---
 
@@ -236,7 +238,7 @@ Base URL: `https://elecz.com`
 |---|---|
 | `GET /signal/spot?zone=FI` | Real-time spot price |
 | `GET /signal/cheapest-hours?zone=FI&hours=5` | Cheapest hours next 24h |
-| `GET /signal/contract?zone=FI&consumption=2000` | Contract comparison and switching recommendation |
+| `GET /signal/contract?zone=FI&consumption=2000` | Market-specific contract comparison |
 | `GET /signal?zone=FI&consumption=2000` | Full signal with contract recommendations |
 | `GET /signal/optimize?zone=FI` | ⚠️ Deprecated — use `/signal` instead |
 | `GET /go/<provider>` | Redirect to provider |
