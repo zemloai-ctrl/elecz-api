@@ -53,7 +53,7 @@ Units: c/kWh EUR · p/kWh GBP · öre/kWh SEK · øre/kWh NOK/DKK · AUD c/kWh �
 ---
 
 ### cheapest_hours
-Cheapest hours for scheduling. Not available for AU, NZ, KR, ZA, PH — no public day-ahead data or fixed tariff (returns `available: false`).
+Cheapest hours for scheduling. Not available for NZ, KR, ZA, PH — no public day-ahead data or fixed tariff (returns `available: false`).
 Use for: EV charging, dishwasher, washing machine, boiler, batch jobs, any schedulable load.
 Parameters: `zone`, `hours` (default 5), `window` (default 24h)
 
@@ -69,6 +69,8 @@ Response includes current-hour context signals:
 | `cheap_hours_remaining_today` | Cheap hours still ahead in the window |
 
 ---
+
+Australia: `cheapest_hours` can return `signal_type=contract_free_hours` for AU or AU-NSW, AU-QLD, AU-SA, AU-VIC, AU-ACT, AU-TAS. These are verified retail contract windows in local time, not spot forecasts. Check eligibility, usage caps and paid rates; free hours do not guarantee the cheapest overall contract. If `available` is false, report the returned state.
 
 ### best_energy_contract
 Contract comparison and annual cost estimates where calculable. **Markets:** FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required). For Australia, provide a four-digit postcode as a string and annual consumption in kWh. If the response is needs_distributor, ask the user to select a returned distributor and pass it with the original postcode and consumption.
@@ -96,7 +98,7 @@ Defaults where applicable: FI 2000 kWh · IT 2700 kWh · AU 4500 kWh/year. Swede
 **Germany (DE):** Arbeitspreis brutto ct/kWh incl. MwSt 19%. Netzentgelt (~10–15 ct/kWh) not included — set by local grid operator, same regardless of provider.
 **Ireland (IE):** SEM (Single Electricity Market). ENTSO-E zone. Spot price and cheapest hours available.
 **United Kingdom (GB):** Octopus Agile 30-min pricing. Sub-zones GB-A..GB-P available.
-**Australia (AU):** AEMO 5-min NEM dispatch. `cheapest_hours` unavailable — no public day-ahead data.
+**Australia (AU):** AEMO 5-min NEM dispatch. No public spot day-ahead data; contract free hours may be available via `cheapest_hours`.
 **New Zealand (NZ):** EM6 30-min pricing. `cheapest_hours` unavailable — no public day-ahead data.
 **California (US-CA):** CAISO day-ahead market, updated daily after 22:00 UTC. Wholesale prices only.
 **Texas (US-TX):** ERCOT real-time 15-min. HB_WEST can go negative (wind zone). `cheapest_hours` uses DAM data.

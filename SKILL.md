@@ -63,7 +63,7 @@ Outputs: `price`, `currency`, `unit`, `timestamp`, `zone`
 Units: c/kWh EUR · p/kWh GBP · öre/kWh SEK · øre/kWh NOK/DKK · AUD c/kWh · NZD c/kWh · USD c/kWh · CAD c/kWh · KRW/kWh · JPY/kWh · ZAR c/kWh · PHP c/kWh · MXN/kWh
 
 ### cheapest_hours
-Cheapest hours for scheduling. Available for most markets (not AU, NZ, KR, ZA, PH — no public day-ahead data or fixed tariff).
+Cheapest hours for scheduling. Available for most markets (not NZ, KR, ZA, PH — no public day-ahead data or fixed tariff).
 Inputs: `zone`, `hours?` (default 5), `window?` (default 24h)
 Outputs: list of cheapest hours + context signals
 
@@ -77,6 +77,8 @@ Use for: EV charging, dishwasher, washing machine, boiler, batch jobs, any sched
 | `cheap_window_ends` | When the current cheap block ends (`null` if not in one) |
 | `current_hour_signal` | `low` / `medium` / `high` — relative position in today's prices |
 | `cheap_hours_remaining_today` | Cheap hours still ahead in the window |
+
+Australia: `cheapest_hours` can return `signal_type=contract_free_hours` for AU or AU-NSW, AU-QLD, AU-SA, AU-VIC, AU-ACT, AU-TAS. These are verified retail contract windows in local time, not spot forecasts. Check eligibility, usage caps and paid rates; free hours do not guarantee the cheapest overall contract. If `available` is false, report the returned state.
 
 ### best_energy_contract
 Contract comparison and annual cost estimates where calculable. **Markets:** FI, SE1-SE4, IT, AU (AU, AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-ACT, AU-TAS; Australian postcode required). For Australia, provide a four-digit postcode as a string and annual consumption in kWh. If the response is needs_distributor, ask the user to select a returned distributor and pass it with the original postcode and consumption.
@@ -104,7 +106,7 @@ Defaults where applicable: FI 2000 kWh · IT 2700 kWh · AU 4500 kWh/year. Swede
 **Germany (DE):** Arbeitspreis brutto ct/kWh incl. MwSt 19%. Netzentgelt (~10–15 ct/kWh) not included — set by local grid operator, same regardless of provider.
 **Ireland (IE):** SEM (Single Electricity Market). ENTSO-E zone. Spot price and cheapest hours available.
 **United Kingdom (GB):** Octopus Agile 30-min pricing. Sub-zones GB-A..GB-P available.
-**Australia (AU):** AEMO 5-min NEM dispatch. `cheapest_hours` unavailable — no public day-ahead data.
+**Australia (AU):** AEMO 5-min NEM dispatch. No public spot day-ahead data; contract free hours may be available via `cheapest_hours`.
 **New Zealand (NZ):** EM6 30-min pricing. `cheapest_hours` unavailable — no public day-ahead data.
 **California (US-CA):** CAISO day-ahead market (DAM), updated daily after 22:00 UTC. Wholesale prices only.
 **Texas (US-TX):** ERCOT real-time 15-min data. HB_WEST is the wind zone — can go negative. `cheapest_hours` uses DAM data.
@@ -113,7 +115,7 @@ Defaults where applicable: FI 2000 kWh · IT 2700 kWh · AU 4500 kWh/year. Swede
 **South Korea (KR/KR-JEJU):** KPX EPSIS SMP in KRW/kWh (~1h lag). `cheapest_hours` unavailable — no public day-ahead data. No contract comparison (regulated KEPCO retail market).
 **Japan (JP):** JEPX day-ahead prices in JPY/kWh. 9 zones. Data via japanesepower.org, published ~10:30 JST. `cheapest_hours` available.
 **South Africa (ZA):** Eskom Homepower regulated tariff in ZAR c/kWh (VAT excl). NERSA-approved, updated annually 1 April. `price_type: regulated` — not a spot market price. `cheapest_hours` unavailable — fixed tariff. No contract comparison.
-**Philippines (PH-LUZ/VIS/MIN):** Regulated distribution tariffs in PHP c/kWh (VAT incl). PH-LUZ = Meralco (Metro Manila), updated monthly ~13th. PH-VIS/PH-MIN = approximate representative rates. `cheapest_hours` unavailable. No contract comparison.
+**Philippines (PH-LUZ/VIS/MIN):** Regulated distribution tariffs in PHP c/kWh (VAT incl). PH-LUZ = Meralco (Metro Manila), updated monthly ~13th. PH-VIS (VECO, Cebu) and PH-MIN (Davao Light) are utility-specific regulated tariffs, not national or region-wide averages. `cheapest_hours` unavailable. No contract comparison.
 **Mexico (MX):** CENACE MDA day-ahead wholesale prices in MXN/kWh. 14 zones on SIN grid. `cheapest_hours` available. No contract comparison — retail via CFE includes distribution and subsidies.
 
 ## Privacy
