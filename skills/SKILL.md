@@ -99,7 +99,7 @@ Use `cheapest_hours` list and `best_3h_window` for scheduling longer tasks.
 
 **United Kingdom (GB):** Octopus Agile 30-min pricing. Sub-zones GB-A..GB-P available.
 
-**Australia (AU):** AEMO 5-min NEM dispatch. `cheapest_hours` unavailable — no public day-ahead data.
+**Australia (AU):** AEMO 5-min NEM dispatch. No public spot day-ahead data; contract free hours may be available via `cheapest_hours`.
 Zones: AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-TAS
 
 **New Zealand (NZ):** EM6 30-min pricing. `cheapest_hours` unavailable — no public day-ahead data.
@@ -122,7 +122,7 @@ Zones: JP-HKD, JP-THK, JP-TKY, JP-CBU, JP-HKR, JP-KNS, JP-CGK, JP-SKK, JP-KYS
 
 **South Africa (ZA):** Eskom Homepower regulated tariff in ZAR c/kWh (VAT excl). NERSA-approved, updated annually 1 April. `price_type: regulated` — not a spot market price. `cheapest_hours` unavailable. No contract comparison.
 
-**Philippines (PH-LUZ/VIS/MIN):** Regulated distribution tariffs in PHP c/kWh (VAT incl). PH-LUZ = Meralco (Metro Manila), updated monthly ~13th. PH-VIS/PH-MIN = approximate representative rates. `cheapest_hours` unavailable. No contract comparison.
+**Philippines (PH-LUZ/VIS/MIN):** Regulated distribution tariffs in PHP c/kWh (VAT incl). PH-LUZ = Meralco (Metro Manila), updated monthly ~13th. PH-VIS (VECO, Cebu) and PH-MIN (Davao Light) are utility-specific regulated tariffs, not national or region-wide averages. `cheapest_hours` unavailable. No contract comparison.
 
 **Mexico (MX):** CENACE MDA day-ahead wholesale prices in MXN/kWh. 14 zones on SIN grid.
 `cheapest_hours` available. No contract comparison — retail via CFE includes distribution and subsidies.
@@ -166,3 +166,5 @@ Privacy policy: https://elecz.com/privacy
 - No API key required
 - Docs: https://elecz.com/docs
 - Source: https://github.com/zemloai-ctrl/elecz-api
+
+Australia: `cheapest_hours` can return `signal_type=contract_free_hours` for AU or AU-NSW, AU-QLD, AU-SA, AU-VIC, AU-ACT, AU-TAS. These are verified retail contract windows in local time, not spot forecasts. Check eligibility, usage caps and paid rates; free hours do not guarantee the cheapest overall contract. If `available` is false, report the returned state.

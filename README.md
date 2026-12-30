@@ -110,7 +110,8 @@ Elecz covers **40+ countries and 100+ zones across Europe, Oceania, North Americ
 | FI, SE1–SE4 | ✅ | ✅ | ✅ |
 | NO (NO1–NO5), DK (DK1–DK2), DE | ✅ | ✅ | ❌ |
 | GB (GB-A…GB-P) | ✅ | ✅ | ❌ |
-| AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-TAS | ✅ | ❌ | ✅ |
+| AU-NSW, AU-VIC, AU-QLD, AU-SA, AU-TAS | ✅ | Contract free hours only | ✅ |
+| AU, AU-ACT | — | Contract free hours only | ✅ |
 | NZ-NI, NZ-SI | ✅ | ❌ | ❌ |
 | NL, BE, AT, FR, PL, CZ, HU, RO, ES, PT, HR, BG, SI, SK, GR, EE, LV, LT, CH, RS, BA, ME, MK, IE | ✅ | ✅ | ❌ |
 | IT (default: IT-North), IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR, IT-SIC | ✅ | ✅ | ✅ |
@@ -126,13 +127,14 @@ Elecz covers **40+ countries and 100+ zones across Europe, Oceania, North Americ
 
 **Notes:**
 - Australian contract comparison additionally accepts AU and AU-ACT; a four-digit postcode is required. This does not extend the spot-price zone list.
-- AU and NZ: no public day-ahead data — `cheapest_hours` returns `available: false`
+- NZ: no public day-ahead data — `cheapest_hours` returns `available: false`
+- Australia: `cheapest_hours` can return `signal_type=contract_free_hours` for AU or AU-NSW, AU-QLD, AU-SA, AU-VIC, AU-ACT, AU-TAS. These are verified retail contract windows in local time, not spot forecasts. Check eligibility, usage caps and paid rates; free hours do not guarantee the cheapest overall contract. If `available` is false, report the returned state.
 - KR / KR-JEJU: ex-post SMP from KPX EPSIS (~1h lag). No day-ahead data — `cheapest_hours` returns `available: false`. Regulated retail market (KEPCO) — no contract comparison
 - JP: JEPX day-ahead prices in JPY/kWh. 9 zones. Data via japanesepower.org, published ~10:30 JST. `cheapest_hours` available
 - IT: defaults to IT-North (10Y1001A1001A73I). 6 sub-zones supported: IT-NO, IT-CNO, IT-CSO, IT-SO, IT-SAR, IT-SIC. Household contract comparison: `best_energy_contract` or `GET /signal/contract?zone=IT`. The national catalogue covers all current household electricity offers published in ARERA Portale Offerte (MLIBERO and PLACET) when `offer_catalog.coverage_complete` is true. Annual estimates are separate (`priced` vs `total` per list); unpriced and eligibility-uncertain offers remain discoverable. Use `offer_catalog.lists.fixed`, `.variable` and `.other` when present; `source_kind` identifies PLACET. The estimate covers the first 12 months of electricity sales only, excluding network charges, system charges and taxes, with a historical 12-month average PUN reference for indexed offers. No overall recommendation is returned. Defaults: 2700 kWh, `residency=residente`, `power_kw=3`. Optional `region` (ISTAT 01–20), `residency` (`residente`/`non_residente`), `power_kw` (>0), `offer_type` (`fixed`/`variable`/`other`), `offset` (0–100000) and `limit` (1–30, default 3 per list); follow `next_offset`. REST returns full details; MCP accepts `details=true` for full source terms. Web page: [comparison](https://elecz.com/it/confronto/)
 - IE: SEM (Single Electricity Market, Ireland). ENTSO-E zone. Spot price and cheapest hours available
 - ZA: Eskom Homepower regulated tariff in ZAR c/kWh (VAT excl). NERSA-approved, updated annually 1 April. No spot market. `cheapest_hours` returns `available: false`
-- PH-LUZ: Meralco regulated tariff in PHP c/kWh (VAT incl), updated monthly (~13th). PH-VIS / PH-MIN are approximate representative rates. No spot market. `cheapest_hours` returns `available: false`
+- PH-LUZ: Meralco regulated tariff in PHP c/kWh (VAT incl), updated monthly (~13th). PH-VIS (VECO, Cebu) and PH-MIN (Davao Light) are utility-specific regulated tariffs, not national or region-wide averages. No spot market. `cheapest_hours` returns `available: false`
 - MX: CENACE MDA (day-ahead) wholesale prices in MXN/kWh. 14 zones on the SIN grid. `cheapest_hours` available. No contract comparison — retail rates via CFE include distribution and subsidies
 - Contract comparison temporarily unavailable: DE, NO, DK, GB, NZ (spot price only where available).
 - Website only, not in MCP/REST: NL https://elecz.com/nl/energie-vergelijken/ and BE https://elecz.com/be/ (third-party Daisycon contract comparison widgets).
@@ -158,7 +160,7 @@ Parameter: `zone`
 Cheapest hours next 24h with current-hour context signals.  
 Use for: EV charging, appliance scheduling, automation triggers.  
 Parameters: `zone`, `hours` (default 5), `window` (default 24)  
-Note: AU, NZ, KR, ZA, and PH zones return `available: false` — no public day-ahead data.
+Note: NZ, KR, ZA, and PH zones return `available: false` — no public day-ahead data.
 
 **Response fields (v2):**
 

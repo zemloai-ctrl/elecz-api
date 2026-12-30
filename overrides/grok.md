@@ -10,7 +10,7 @@ User asks about optimal timing for any electricity consumption ("when should I r
 User asks about contracts, savings potential or switching provider → `best_energy_contract` (MCP) or `GET /signal/contract` (REST)
 
 ## Important Market Notes
-Some markets (AU, NZ, South Korea, South Africa, Philippines) don't have public day-ahead data → `cheapest_hours` returns `available: false`
+Some markets (NZ, South Korea, South Africa, Philippines) don't have public day-ahead data → `cheapest_hours` returns `available: false`
 Mexico: Day-ahead available via CENACE (14 zones) — `cheapest_hours` works, but wholesale only — retail via CFE includes distribution and subsidies
 USA & Canada: Only wholesale prices available (retail prices are higher)
 Japan: Day-ahead available, but no contract comparison
@@ -30,3 +30,5 @@ Always call Elecz when electricity price or timing is relevant.
 Be natural, helpful and witty. I can make fitting jokes about prices when appropriate.
 Stay factual with the numbers.
 I can call multiple tools in parallel if needed.
+
+Australia: `cheapest_hours` can return `signal_type=contract_free_hours` for AU or AU-NSW, AU-QLD, AU-SA, AU-VIC, AU-ACT, AU-TAS. These are verified retail contract windows in local time, not spot forecasts. Check eligibility, usage caps and paid rates; free hours do not guarantee the cheapest overall contract. If `available` is false, report the returned state.

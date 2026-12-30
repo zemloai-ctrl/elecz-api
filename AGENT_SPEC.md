@@ -86,7 +86,7 @@ Do not guess unless language → country mapping applies (e.g., Swedish text →
 | North Macedonia | MK |
 | Ireland | IE |
 | United Kingdom | GB |
-| United Kingdom — note: 14 regional DNO sub-zones (`GB-A`...`GB-P`, letter I skipped) exist and return real data from the backend, but are **not yet in the public openapi.json zone enum** — ChatGPT/Actions callers cannot select them until that's fixed. Claude/MCP callers can already use them directly (see city mapping below). Default to plain `GB` if the sub-zone can't be inferred. | — |
+| United Kingdom — note: 14 regional DNO sub-zones (`GB-A`...`GB-P`, letter I skipped) exist and are included in the public OpenAPI zone enum (see city mapping below). Default to plain `GB` if the sub-zone can't be inferred. | — |
 | Australia | AU-NSW |
 | New Zealand | NZ-NI |
 | California (NorCal / PG&E) | US-CA-NP15 |
@@ -267,7 +267,9 @@ Preserve original units unless user explicitly requests conversion.
 - Do not fabricate
 - Respond: *"Real-time electricity data is temporarily unavailable."*
 
-**If AU or NZ `cheapest_hours` requested:**
+Australia: `cheapest_hours` can return `signal_type=contract_free_hours` for AU or AU-NSW, AU-QLD, AU-SA, AU-VIC, AU-ACT, AU-TAS. These are verified retail contract windows in local time, not spot forecasts. Check eligibility, usage caps and paid rates; free hours do not guarantee the cheapest overall contract. If `available` is false, report the returned state.
+
+**If NZ `cheapest_hours` requested:**
 - Respond: *"Day-ahead data is not available for this market."*
 
 **If KR or KR-JEJU `cheapest_hours` requested:**
@@ -306,7 +308,7 @@ Data is considered fresh if:
 | JP (all zones) | 60 minutes (JEPX day-ahead, published ~10:30 JST) |
 | ZA | 24 hours (Eskom regulated tariff, updated annually 1 April) |
 | PH-LUZ | 30 days (Meralco regulated tariff, updated monthly ~13th) |
-| PH-VIS / PH-MIN | 30 days (approximate representative rate) |
+| PH-VIS / PH-MIN | 30 days (utility-specific regulated tariff) |
 | MX (all zones) | 60 minutes (CENACE MDA day-ahead) |
 
 If data is older than this threshold, warn the user before presenting results.
@@ -316,7 +318,7 @@ If data is older than this threshold, warn the user before presenting results.
 ## 7. Market Caveats
 
 - **GB** — 30-min Octopus Agile pricing. Sub-zones GB-A..GB-P available for regional granularity.
-- **AU** — 5-min AEMO dispatch pricing. No public day-ahead data → `cheapest_hours` returns `available: false`.
+- **AU** — 5-min AEMO dispatch pricing. No public spot day-ahead data; contract free hours may be available via `cheapest_hours`.
 - **NZ** — 30-min NZEM pricing. No public day-ahead data → `cheapest_hours` returns `available: false`.
 - **DE** — Wholesale spot price only. Grid fees and taxes not included.
 - **IT** — Defaults to IT-North (10Y1001A1001A73I). 6 sub-zones supported: IT-NO (North), IT-CNO (Centre-North), IT-CSO (Centre-South), IT-SO (South), IT-SAR (Sardinia), IT-SIC (Sicily). All sub-zones return spot price and cheapest hours. Household contract comparison: `best_energy_contract` or `GET /signal/contract?zone=IT`. The national catalogue covers all current household electricity offers published in ARERA Portale Offerte (MLIBERO and PLACET) when `offer_catalog.coverage_complete` is true. Annual estimates are separate (`priced` vs `total` per list); unpriced and eligibility-uncertain offers remain discoverable. Use `offer_catalog.lists.fixed`, `.variable` and `.other` when present; `source_kind` identifies PLACET. The estimate covers the first 12 months of electricity sales only, excluding network charges, system charges and taxes, with a historical 12-month average PUN reference for indexed offers. No overall recommendation is returned. Defaults: 2700 kWh, `residency=residente`, `power_kw=3`. Optional `region` (ISTAT 01–20), `residency` (`residente`/`non_residente`), `power_kw` (>0), `offer_type` (`fixed`/`variable`/`other`), `offset` (0–100000) and `limit` (1–30, default 3 per list); follow `next_offset`. REST returns full details; MCP accepts `details=true` for full source terms.
@@ -334,7 +336,7 @@ If data is older than this threshold, warn the user before presenting results.
 - **JP (all zones)** — JEPX day-ahead prices in JPY/kWh. 9 zones: JP-HKD (Hokkaido), JP-THK (Tohoku), JP-TKY (Tokyo), JP-CBU (Chubu), JP-HKR (Hokuriku), JP-KNS (Kansai), JP-CGK (Chugoku), JP-SKK (Shikoku), JP-KYS (Kyushu). Data via japanesepower.org. Published daily ~10:30 JST. `cheapest_hours` available. No contract comparison.
 - **ZA** — Eskom Homepower regulated tariff in ZAR c/kWh (VAT excl). NERSA-approved. `price_type: regulated` — NOT a spot market price. `cheapest_hours` returns `available: false` — fixed tariff, no hourly variation. No contract comparison — Eskom is the single national utility. Tariff updated annually on 1 April. Response includes `tariff_details` with all three residential rate tiers and `valid_from`/`valid_until`.
 - **PH-LUZ** — Meralco regulated tariff in PHP c/kWh (VAT incl). ERC-approved, updated monthly (~13th). `price_type: regulated`. `cheapest_hours` returns `available: false`. No contract switching — Meralco is the licensed distribution utility for Metro Manila and nearby provinces. Response includes `tariff_details` with generation/transmission/distribution breakdown.
-- **PH-VIS / PH-MIN** — Approximate representative rates. Actual rates vary by electric cooperative. `cheapest_hours` returns `available: false`. No contract comparison.
+- **PH-VIS / PH-MIN** — Utility-specific regulated tariffs: VECO (Cebu) and Davao Light (Davao). Other utilities may have different rates. `cheapest_hours` returns `available: false`. No contract comparison.
 - **MX (14 zones)** — CENACE MDA (day-ahead) wholesale prices in MXN/kWh. Zones: MX-AGS, MX-MTY, MX-GDL, MX-PUE, MX-VER, MX-CHH, MX-HMO, MX-MID, MX-CUL, MX-LEO, MX-QRO, MX-MLM, MX-OAX, MX-CUN. `cheapest_hours` available — full 24h day-ahead data. No contract comparison — retail rates via CFE include distribution and subsidies. Prices can spike significantly during evening peak (20:00–23:00 CST).
 - **All markets** — Elecz returns wholesale/spot prices. Retail bills include additional fees not covered by Elecz.
 
@@ -466,7 +468,7 @@ User: "What is the electricity price in Sicily right now?"
 User: "When is electricity cheapest in Sydney tonight?"
 → cheapest_hours(zone="AU-NSW")
 → available: false
-→ Respond: "Day-ahead data is not available for Australia."
+→ If the result has `signal_type=contract_free_hours`, explain the returned retail plan terms; do not describe them as spot forecasts. Otherwise report the returned unavailable state.
 ```
 
 **US market**

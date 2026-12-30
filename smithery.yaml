@@ -39,10 +39,10 @@ tools:
           description: "Data source attribution."
 
   - name: cheapest_hours
-    description: "Get cheapest electricity hours in the next 24h with current-hour context signals: is now cheap, hours until next cheap slot, when the cheap window ends. Use for EV charging, home automation, heat pumps, dishwasher, washing machine, batch scheduling. AU, NZ, KR, ZA, and PH return available: false. MX zones return CENACE day-ahead data."
+    description: "Get cheapest electricity hours in the next 24h with current-hour context signals: is now cheap, hours until next cheap slot, when the cheap window ends. Use for EV charging, home automation, heat pumps, dishwasher, washing machine, batch scheduling. NZ, KR, ZA, and PH return available: false. Australia: cheapest_hours can return signal_type=contract_free_hours for AU or AU-NSW, AU-QLD, AU-SA, AU-VIC, AU-ACT, AU-TAS. These are verified retail contract windows in local time, not spot forecasts. Check eligibility, usage caps and paid rates; free hours do not guarantee the cheapest overall contract. If available is false, report the returned state. MX zones return CENACE day-ahead data."
     parameters:
       - name: zone
-        description: "Electricity market zone code. Same zone codes as spot_price. AU, NZ, KR, ZA, and PH zones return available: false — no public day-ahead data available."
+        description: "Electricity market zone code. Same zone codes as spot_price. NZ, KR, ZA, and PH zones return available: false. For Australian contract free hours use AU or a regional code including AU-ACT."
         type: string
         required: true
       - name: hours
@@ -61,7 +61,18 @@ tools:
           description: "The requested zone code."
         available:
           type: boolean
-          description: "False if no day-ahead data is available for this zone (AU, NZ, KR, ZA, PH)."
+          description: "False if no applicable timing data or verified Australian free-hour offers are available."
+        signal_type:
+          type: string
+          description: "contract_free_hours for Australian retail plan windows rather than spot forecasts."
+        state:
+          type: string
+          description: "Australian state: available, no_verified_offers or unavailable."
+        offers:
+          type: array
+          items:
+            type: object
+          description: "Verified Australian retail offers with recurring free usage windows."
         cheapest_hours:
           type: array
           description: "List of cheapest hours sorted chronologically."

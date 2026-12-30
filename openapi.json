@@ -267,7 +267,7 @@
     "/signal/cheapest-hours": {
       "get": {
         "summary": "Cheapest Hours + Automation Signals (TIMING)",
-        "description": "Returns the cheapest hours in the next 24h and automation-ready signals.\n\nUse this tool when the user wants to know WHEN to use electricity: charging EV, running dishwasher, heating sauna, running heat pump, scheduling high-load tasks, etc.\n\nAlso use for ambiguous questions like 'is electricity cheap now?' or 'when should I run X?' — this tool returns energy_state context alongside timing signals.\n\nKey fields for agents:\n- current_hour_is_cheap (boolean) — is right now in the cheap window?\n- hours_until_next_cheap — 0 = start now, N = wait N hours\n- cheap_window_ends — when the current cheap block ends\n- next_cheap_hour — when to start if not currently cheap\n- best_3h_window — optimal consecutive 3-hour block for uninterruptible tasks\n- recommendation (run_high_consumption_tasks / normal_usage / avoid_high_consumption)\n- avoid_hours — specific hours to skip (grid stress peaks)\n\nAll timestamps are UTC. Convert to user's local timezone before presenting.\ndata_complete: false means treat all signals with caution — incomplete day-ahead data.\n\nNOT available (returns available: false): AU, NZ, KR, ZA, PH-* — no public day-ahead data or fixed tariff.\nJP zones return JEPX day-ahead data. GB and GB-A..GB-P return Octopus Agile half-hourly data.\nMX zones return CENACE day-ahead data.\n\nTool priority:\n- Current price only → /signal/spot\n- Timing / scheduling → /signal/cheapest-hours (this tool)\n- Contract or switching advice → /signal/contract",
+        "description": "Returns the cheapest hours in the next 24h and automation-ready signals.\n\nUse this tool when the user wants to know WHEN to use electricity: charging EV, running dishwasher, heating sauna, running heat pump, scheduling high-load tasks, etc.\n\nAlso use for ambiguous questions like 'is electricity cheap now?' or 'when should I run X?' — this tool returns energy_state context alongside timing signals.\n\nKey fields for agents:\n- current_hour_is_cheap (boolean) — is right now in the cheap window?\n- hours_until_next_cheap — 0 = start now, N = wait N hours\n- cheap_window_ends — when the current cheap block ends\n- next_cheap_hour — when to start if not currently cheap\n- best_3h_window — optimal consecutive 3-hour block for uninterruptible tasks\n- recommendation (run_high_consumption_tasks / normal_usage / avoid_high_consumption)\n- avoid_hours — specific hours to skip (grid stress peaks)\n\nAll timestamps are UTC. Convert to user's local timezone before presenting.\ndata_complete: false means treat all signals with caution — incomplete day-ahead data.\n\nNOT available (returns available: false): NZ, KR, ZA, PH-* — no public day-ahead data or fixed tariff.\nJP zones return JEPX day-ahead data. GB and GB-A..GB-P return Octopus Agile half-hourly data.\nMX zones return CENACE day-ahead data.\n\nTool priority:\n- Current price only → /signal/spot\n- Timing / scheduling → /signal/cheapest-hours (this tool)\n- Contract or switching advice → /signal/contract\n\nAustralia: cheapest_hours can return signal_type=contract_free_hours for AU or AU-NSW, AU-QLD, AU-SA, AU-VIC, AU-ACT, AU-TAS. These are verified retail contract windows in local time, not spot forecasts. Check eligibility, usage caps and paid rates; free hours do not guarantee the cheapest overall contract. If available is false, report the returned state. The hours and window parameters do not filter Australian offers. An unavailable Australian data source returns HTTP 503; no verified offers is a distinct state.",
         "operationId": "getCheapestHours",
         "parameters": [
           {
@@ -398,10 +398,12 @@
                 "MX-QRO",
                 "MX-MLM",
                 "MX-OAX",
-                "MX-CUN"
+                "MX-CUN",
+                "AU",
+                "AU-ACT"
               ]
             },
-            "description": "Market zone. AU, NZ, KR, KR-JEJU, ZA, PH-* return available: false. JP zones return JEPX day-ahead data. GB and GB-A..GB-P return Octopus Agile half-hourly data. MX zones return CENACE day-ahead data."
+            "description": "Market zone. NZ, KR, KR-JEJU, ZA, PH-* return available: false. AU and AU-ACT are also valid for contract free hours. JP zones return JEPX day-ahead data. GB and GB-A..GB-P return Octopus Agile half-hourly data. MX zones return CENACE day-ahead data."
           },
           {
             "name": "hours",
@@ -411,7 +413,7 @@
               "type": "integer",
               "default": 5
             },
-            "description": "Number of cheapest slots to return."
+            "description": "Number of cheapest slots to return. Ignored for Australian contract free-hour results."
           },
           {
             "name": "window",
@@ -421,7 +423,7 @@
               "type": "integer",
               "default": 24
             },
-            "description": "Hours to look ahead."
+            "description": "Hours to look ahead. Ignored for Australian contract free-hour results."
           }
         ],
         "responses": {
@@ -430,135 +432,252 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "available": {
-                      "type": "boolean"
-                    },
-                    "zone": {
-                      "type": "string"
-                    },
-                    "currency": {
-                      "type": "string"
-                    },
-                    "unit": {
-                      "type": "string"
-                    },
-                    "energy_state": {
-                      "type": "string",
-                      "enum": [
-                        "cheap",
-                        "normal",
-                        "expensive",
-                        "negative",
-                        "unknown"
-                      ],
-                      "description": "Spot price vs daily average. cheap = below 70% of avg. Independent from current_hour_is_cheap."
-                    },
-                    "confidence": {
-                      "type": "number"
-                    },
-                    "current_hour_signal": {
-                      "type": "string",
-                      "enum": [
-                        "low",
-                        "medium",
-                        "high"
-                      ],
-                      "description": "Relative position in today's price distribution. low = rank 1-8, medium = 9-16, high = 17-24. Returns medium if day prices are flat (spread < 20% of average)."
-                    },
-                    "current_hour_is_cheap": {
-                      "type": "boolean",
-                      "description": "true if the current hour is in the cheapest_hours list. Independent from energy_state."
-                    },
-                    "current_hour_rank": {
-                      "type": "integer",
-                      "nullable": true,
-                      "description": "Rank 1-n in today's price distribution (1 = cheapest). Dense rank — ties share the lowest rank. null if no data."
-                    },
-                    "cheap_window_ends": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time",
-                      "description": "ISO 8601 UTC — when the current consecutive cheap block ends. null if not currently in a cheap hour."
-                    },
-                    "next_cheap_hour": {
-                      "type": "string",
-                      "nullable": true,
-                      "format": "date-time",
-                      "description": "ISO 8601 UTC — start of the next cheap hour. null if currently in a cheap hour or no future cheap hours in window."
-                    },
-                    "hours_until_next_cheap": {
-                      "type": "integer",
-                      "nullable": true,
-                      "description": "Hours until next cheap hour. 0 = current hour is cheap, start now. null = no future cheap hours in window."
-                    },
-                    "cheap_hours_remaining_today": {
-                      "type": "integer",
-                      "description": "Cheap hours still ahead in the window (UTC-based). Includes next-day hours if includes_next_day is true."
-                    },
-                    "includes_next_day": {
-                      "type": "boolean",
-                      "description": "true if the window contains price data beyond today UTC."
-                    },
-                    "data_complete": {
-                      "type": "boolean",
-                      "description": "true if ~24h of price data is available. false = treat signals with caution."
-                    },
-                    "cheapest_hours": {
-                      "type": "array",
-                      "description": "Cheapest slots sorted chronologically.",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "hour": {
-                            "type": "string",
-                            "description": "YYYY-MM-DDTHH:MM (UTC, no timezone suffix)"
-                          },
-                          "price": {
-                            "type": "number"
-                          },
-                          "unit": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "zone": {
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "unit": {
+                          "type": "string"
+                        },
+                        "energy_state": {
+                          "type": "string",
+                          "enum": [
+                            "cheap",
+                            "normal",
+                            "expensive",
+                            "negative",
+                            "unknown"
+                          ],
+                          "description": "Spot price vs daily average. cheap = below 70% of avg. Independent from current_hour_is_cheap."
+                        },
+                        "confidence": {
+                          "type": "number"
+                        },
+                        "current_hour_signal": {
+                          "type": "string",
+                          "enum": [
+                            "low",
+                            "medium",
+                            "high"
+                          ],
+                          "description": "Relative position in today's price distribution. low = rank 1-8, medium = 9-16, high = 17-24. Returns medium if day prices are flat (spread < 20% of average)."
+                        },
+                        "current_hour_is_cheap": {
+                          "type": "boolean",
+                          "description": "true if the current hour is in the cheapest_hours list. Independent from energy_state."
+                        },
+                        "current_hour_rank": {
+                          "type": "integer",
+                          "nullable": true,
+                          "description": "Rank 1-n in today's price distribution (1 = cheapest). Dense rank — ties share the lowest rank. null if no data."
+                        },
+                        "cheap_window_ends": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date-time",
+                          "description": "ISO 8601 UTC — when the current consecutive cheap block ends. null if not currently in a cheap hour."
+                        },
+                        "next_cheap_hour": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date-time",
+                          "description": "ISO 8601 UTC — start of the next cheap hour. null if currently in a cheap hour or no future cheap hours in window."
+                        },
+                        "hours_until_next_cheap": {
+                          "type": "integer",
+                          "nullable": true,
+                          "description": "Hours until next cheap hour. 0 = current hour is cheap, start now. null = no future cheap hours in window."
+                        },
+                        "cheap_hours_remaining_today": {
+                          "type": "integer",
+                          "description": "Cheap hours still ahead in the window (UTC-based). Includes next-day hours if includes_next_day is true."
+                        },
+                        "includes_next_day": {
+                          "type": "boolean",
+                          "description": "true if the window contains price data beyond today UTC."
+                        },
+                        "data_complete": {
+                          "type": "boolean",
+                          "description": "true if ~24h of price data is available. false = treat signals with caution."
+                        },
+                        "cheapest_hours": {
+                          "type": "array",
+                          "description": "Cheapest slots sorted chronologically.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "hour": {
+                                "type": "string",
+                                "description": "YYYY-MM-DDTHH:MM (UTC, no timezone suffix)"
+                              },
+                              "price": {
+                                "type": "number"
+                              },
+                              "unit": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "best_3h_window": {
+                          "type": "object",
+                          "properties": {
+                            "start": {
+                              "type": "string"
+                            },
+                            "end": {
+                              "type": "string"
+                            },
+                            "avg_price": {
+                              "type": "number"
+                            },
+                            "note": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "avoid_hours": {
+                          "type": "array",
+                          "items": {
                             "type": "string"
                           }
+                        },
+                        "recommendation": {
+                          "type": "string",
+                          "enum": [
+                            "run_high_consumption_tasks",
+                            "normal_usage",
+                            "avoid_high_consumption"
+                          ]
+                        },
+                        "disclaimer": {
+                          "type": "string"
+                        },
+                        "powered_by": {
+                          "type": "string"
                         }
                       }
                     },
-                    "best_3h_window": {
+                    {
                       "type": "object",
+                      "required": [
+                        "zone",
+                        "signal_type",
+                        "available",
+                        "state",
+                        "offers"
+                      ],
                       "properties": {
-                        "start": {
+                        "zone": {
                           "type": "string"
                         },
-                        "end": {
+                        "signal_type": {
+                          "type": "string",
+                          "enum": [
+                            "contract_free_hours"
+                          ]
+                        },
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "available",
+                            "no_verified_offers",
+                            "unavailable"
+                          ]
+                        },
+                        "offers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "overall_cost_assessed": {
+                          "type": "boolean"
+                        },
+                        "coverage": {
                           "type": "string"
                         },
-                        "avg_price": {
-                          "type": "number"
+                        "ordinary_vs_free_hours": {
+                          "type": "object"
+                        },
+                        "official_schemes": {
+                          "type": "object"
                         },
                         "note": {
                           "type": "string"
                         }
                       }
-                    },
-                    "avoid_hours": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "recommendation": {
-                      "type": "string",
-                      "enum": [
-                        "run_high_consumption_tasks",
-                        "normal_usage",
-                        "avoid_high_consumption"
-                      ]
-                    },
-                    "disclaimer": {
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Australian contract-free-hours source unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "zone",
+                    "signal_type",
+                    "available",
+                    "state",
+                    "offers"
+                  ],
+                  "properties": {
+                    "zone": {
                       "type": "string"
                     },
-                    "powered_by": {
+                    "signal_type": {
+                      "type": "string",
+                      "enum": [
+                        "contract_free_hours"
+                      ]
+                    },
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "available",
+                        "no_verified_offers",
+                        "unavailable"
+                      ]
+                    },
+                    "offers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "overall_cost_assessed": {
+                      "type": "boolean"
+                    },
+                    "coverage": {
+                      "type": "string"
+                    },
+                    "ordinary_vs_free_hours": {
+                      "type": "object"
+                    },
+                    "official_schemes": {
+                      "type": "object"
+                    },
+                    "note": {
                       "type": "string"
                     }
                   }
