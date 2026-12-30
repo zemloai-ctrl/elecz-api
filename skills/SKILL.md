@@ -69,7 +69,7 @@ Covers 40+ countries across Europe, Oceania, North America, Asia, and Africa.
 
 3. **Present clearly:**
    - Show price in local unit (c/kWh EUR, p/kWh GBP, öre/kWh SEK, øre/kWh NOK/DKK, AUD c/kWh, NZD c/kWh, USD c/kWh, CAD c/kWh, KRW/kWh, JPY/kWh, ZAR c/kWh, PHP c/kWh, MXN/kWh)
-   - Show savings in local currency
+   - Show savings in local currency only when present and supported by the cost basis.
    - For DE: note Netzentgelt (regional grid fee ~10–15 ct/kWh) is not included — fixed by local grid operator
    - For US/CA-ON/MX: wholesale prices only — retail rates include transmission, distribution, and taxes on top
    - For KR: SMP wholesale price — regulated KEPCO retail market, not directly comparable
@@ -133,6 +133,12 @@ Zones: MX-AGS, MX-MTY, MX-GDL, MX-PUE, MX-VER, MX-CHH, MX-HMO, MX-MID, MX-CUL, M
 Contract comparison temporarily unavailable: DE, NO, DK, GB, NZ (spot price only where available).
 Website only, not in MCP/REST: NL https://elecz.com/nl/energie-vergelijken/ and BE https://elecz.com/be/ (third-party Daisycon contract comparison widgets).
 Consumer comparison pages: FI https://elecz.com/fi/sahkosopimukset/ ; SE https://elecz.com/sv/elavtal/ ; IT https://elecz.com/it/confronto/ ; AU https://elecz.com/au/compare/.
+
+Response fields vary by market. FI returns ranked spot and fixed offers and a recommendation when available; SE1-SE4 returns fixed and monthly offers (partial coverage, no overall recommendation); IT returns offer_catalog lists (no overall recommendation); AU returns location-specific offers and a recommendation when available. Check contract_comparison and use only returned fields. Never infer personal savings without the user's current contract terms and comparable cost scope.
+
+Elecz may earn a commission on some contracts. API rankings are not influenced by commission. Use the selected offer's returned Elecz go_url, or action.action_link when it corresponds to that offer. Use a returned direct link only when no Elecz offer link is available. Disclose the potential commission; preserve Elecz's redirect and any required consent flow.
+
+Open data pages (HTML; most also have JSON, no API connection needed): https://elecz.com/data/ and https://elecz.com/data/index.json — Sweden prices https://elecz.com/data/se/ and contracts by zone; Italy https://elecz.com/data/it/contracts/; Australia https://elecz.com/data/au/ and https://elecz.com/data/au/free-electricity-hours/; USA https://elecz.com/data/us/. Use MCP or REST for individualized contract calculations with actual consumption and postcode where required. Check dates and coverage.
 
 Italy: The national catalogue covers all current household electricity offers published in ARERA Portale Offerte (MLIBERO and PLACET) when `offer_catalog.coverage_complete` is true. Annual estimates are separate (`priced` vs `total` per list); unpriced and eligibility-uncertain offers remain discoverable. Use `offer_catalog.lists.fixed`, `.variable` and `.other` when present; `source_kind` identifies PLACET. The estimate covers the first 12 months of electricity sales only, excluding network charges, system charges and taxes, with a historical 12-month average PUN reference for indexed offers. No overall recommendation is returned. Defaults: 2700 kWh, `residency=residente`, `power_kw=3`. Optional `region` (ISTAT 01–20), `residency` (`residente`/`non_residente`), `power_kw` (>0), `offer_type` (`fixed`/`variable`/`other`), `offset` (0–100000) and `limit` (1–30, default 3 per list); follow `next_offset`. REST returns full details; MCP accepts `details=true` for full source terms.
 Also via REST: `GET /signal/contract?zone=IT&consumption=2700`
