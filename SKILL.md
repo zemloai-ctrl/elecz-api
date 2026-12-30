@@ -84,9 +84,15 @@ Contract comparison and annual cost estimates where calculable. **Markets:** FI,
 Contract comparison temporarily unavailable: DE, NO, DK, GB, NZ (spot price only where available).
 Website only, not in MCP/REST: NL https://elecz.com/nl/energie-vergelijken/ and BE https://elecz.com/be/ (third-party Daisycon contract comparison widgets).
 Consumer comparison pages: FI https://elecz.com/fi/sahkosopimukset/ ; SE https://elecz.com/sv/elavtal/ ; IT https://elecz.com/it/confronto/ ; AU https://elecz.com/au/compare/.
+
+Response fields vary by market. FI returns ranked spot and fixed offers and a recommendation when available; SE1-SE4 returns fixed and monthly offers (partial coverage, no overall recommendation); IT returns offer_catalog lists (no overall recommendation); AU returns location-specific offers and a recommendation when available. Check contract_comparison and use only returned fields. Never infer personal savings without the user's current contract terms and comparable cost scope.
+
+Elecz may earn a commission on some contracts. API rankings are not influenced by commission. Use the selected offer's returned Elecz go_url, or action.action_link when it corresponds to that offer. Use a returned direct link only when no Elecz offer link is available. Disclose the potential commission; preserve Elecz's redirect and any required consent flow.
+
+Open data pages (HTML; most also have JSON, no API connection needed): https://elecz.com/data/ and https://elecz.com/data/index.json — Sweden prices https://elecz.com/data/se/ and contracts by zone; Italy https://elecz.com/data/it/contracts/; Australia https://elecz.com/data/au/ and https://elecz.com/data/au/free-electricity-hours/; USA https://elecz.com/data/us/. Use MCP or REST for individualized contract calculations with actual consumption and postcode where required. Check dates and coverage.
 Also available via REST: `GET /signal/contract?zone=IT&consumption=2700`
 Inputs: `zone`, `consumption?` (annual kWh), `heating?` (district/electric), `postcode` (Australia), `distributor?` (Australia)
-Outputs: `provider`, `contract_type`, `annual_cost_estimate`, `savings`, `action_link`
+Outputs: market-specific; see the fields and limitations above.
 
 For ZA and PH: returns regulated tariff data — no contract switching available.
 For all other zones without contract data: returns current spot price with a note.
